@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_city_app/data/models/game_model.dart';
-import 'package:game_city_app/modules/games/views/game_details_view.dart';
+import 'package:game_city_app/modules/games/utils/game_details_format.dart';
 import 'package:game_city_app/shared/widgets/widgets.dart';
 
 class DealCard extends StatelessWidget {

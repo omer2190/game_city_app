@@ -14,9 +14,14 @@ class SafeCachedAvatar extends StatelessWidget {
     this.backgroundColor,
     this.onTap,
     this.showLevelFrame = true,
+    this.minFrameRadius = _minFrameRadius,
   });
 
-  final UserModel user;
+  /// The user whose avatar is displayed.
+  ///
+  /// May be `null` (e.g. a guest or before the profile finishes loading);
+  /// a generic person icon is shown in that case.
+  final UserModel? user;
 
   /// Avatar radius in logical pixels.
   final double radius;
@@ -29,10 +34,16 @@ class SafeCachedAvatar extends StatelessWidget {
   /// Whether to overlay the user's level frame on the avatar.
   ///
   /// The frame is only rendered when the avatar is large enough to show it
-  /// meaningfully (radius >= 24) and the user has a known level.
+  /// meaningfully (radius >= [minFrameRadius]) and the user has a known level.
   final bool showLevelFrame;
 
   /// Minimum avatar radius for which the level frame is rendered.
+  ///
+  /// Pass a smaller value (e.g. `0`) to show the frame on avatars that are
+  /// too small for the default threshold.
+  final double minFrameRadius;
+
+  /// Default minimum avatar radius for which the level frame is rendered.
   static const double _minFrameRadius = 24;
 
   @override
@@ -42,8 +53,8 @@ class SafeCachedAvatar extends StatelessWidget {
         borderColor ?? theme.colorScheme.primary.withAlpha(50);
     final effectiveBgColor = backgroundColor ?? theme.colorScheme.secondary;
 
-    final level = showLevelFrame && radius >= _minFrameRadius
-        ? LevelAssets.levelOf(user)
+    final level = showLevelFrame && radius >= minFrameRadius && user != null
+        ? LevelAssets.levelOf(user!)
         : null;
     final geometry = level != null ? LevelAssets.geometryFor(level) : null;
     final frameAsset = level != null ? LevelAssets.frameAssetFor(level) : null;
@@ -140,16 +151,18 @@ class SafeCachedAvatar extends StatelessWidget {
 
   /// The photo (or fallback) filling a box of the given size.
   Widget _buildPhoto(ThemeData theme, Color bgColor, double w, double h) {
-    if (user.userImage != null && user.userImage!.isNotEmpty) {
+    final imageUrl = _firstImageUrl;
+    if (imageUrl != null) {
       return SizedBox(
         width: w,
-        height: w,
+        height: h,
         child: ClipOval(
           child: CachedNetworkImage(
-            imageUrl: user.userImage!.first,
+            imageUrl: imageUrl,
             fit: BoxFit.cover,
-            errorWidget: (_, __, ___) => _buildFallback(theme, h),
-            placeholder: (_, __) => _buildFallback(theme, h),
+            errorWidget: (_, __, ___) =>
+                _buildFallbackBox(theme, bgColor, w, h),
+            placeholder: (_, __) => _buildFallbackBox(theme, bgColor, w, h),
             imageBuilder: (_, p) => Container(
               decoration: BoxDecoration(
                 image: DecorationImage(
@@ -166,42 +179,83 @@ class SafeCachedAvatar extends StatelessWidget {
         ),
       );
     }
+    return _buildFallbackBox(theme, bgColor, w, h);
+  }
+
+  /// First non-empty image URL, or `null` when the user has no picture.
+  String? get _firstImageUrl {
+    final images = user?.userImage;
+    if (images == null || images.isEmpty) return null;
+    for (final url in images) {
+      final trimmed = url.trim();
+      if (trimmed.isNotEmpty) return trimmed;
+    }
+    return null;
+  }
+
+  /// Themed circle used while the photo loads and when there is no photo.
+  Widget _buildFallbackBox(ThemeData theme, Color bgColor, double w, double h) {
+    final highlight =
+        Color.lerp(bgColor, theme.colorScheme.primary, 0.35) ?? bgColor;
+
     return SizedBox(
       width: w,
-      height: w,
+      height: h,
       child: ClipOval(
-        child: Container(
-          decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-          // color: bgColor,
-          alignment: Alignment.center,
-          child: _buildFallback(theme, h),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [highlight, bgColor],
+            ),
+          ),
+          child: Center(child: _buildFallback(theme, h)),
         ),
       ),
     );
   }
 
   Widget _buildFallback(ThemeData theme, double size) {
-    final letter = user.firstName != null && user.firstName!.isNotEmpty
-        ? user.firstName!.toUpperCase().substring(0, 1)
-        : null;
+    final initials = _initials;
 
-    if (letter != null) {
-      return Center(
-        child: Text(
-          letter,
-          style: TextStyle(
-            color: theme.colorScheme.primary,
-            fontSize: size * 0.35,
-            fontWeight: FontWeight.bold,
-          ),
+    if (initials != null) {
+      return Text(
+        initials,
+        maxLines: 1,
+        style: TextStyle(
+          color: theme.colorScheme.primary,
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+          height: 1.1,
         ),
       );
     }
 
+    // No name at all (guest / incomplete profile): generic player icon.
     return Icon(
-      Icons.person,
+      Icons.sports_esports_rounded,
       color: theme.colorScheme.primary,
       size: size * 0.5,
     );
+  }
+
+  /// `ح` + `ب` from first/last name, falling back to the username.
+  String? get _initials {
+    String? firstLetter(String? value) {
+      final trimmed = value?.trim();
+      if (trimmed == null || trimmed.isEmpty) return null;
+      // Take the first rune so surrogate pairs (emoji) stay intact.
+      return String.fromCharCode(trimmed.runes.first).toUpperCase();
+    }
+
+    final first = firstLetter(user?.firstName);
+    final last = firstLetter(user?.lastName);
+    if (first != null && last != null) return '$first$last';
+    if (first != null) return first;
+
+    return firstLetter(user?.userName);
   }
 }

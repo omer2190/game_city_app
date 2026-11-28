@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:dio/dio.dart' as dio;
@@ -218,6 +219,12 @@ class ApiClient {
         decoded['statusCode'] = response.statusCode;
       }
       return decoded;
+    } else if (response.statusCode == 401) {
+      Get.offAndToNamed(AppRoutes.login);
+      throw ApiException('Unauthorized', statusCode: 401);
+    } else if (response.statusCode == 403) {
+      Get.offAndToNamed(AppRoutes.login);
+      throw ApiException('Forbidden', statusCode: 403);
     } else if (response.statusCode == 408) {
       Get.offAndToNamed(
         AppRoutes.login,
@@ -230,6 +237,9 @@ class ApiClient {
         final body = jsonDecode(response.body);
         errorMessage = body['message'] ?? body['error'] ?? errorMessage;
       } catch (_) {}
+      debugPrint(
+        'API Error: $errorMessage, Status Code: ${response.statusCode}',
+      );
 
       throw ApiException(errorMessage, statusCode: response.statusCode);
     }

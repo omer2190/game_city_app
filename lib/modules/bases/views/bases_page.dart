@@ -1,29 +1,95 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_city_app/core/values/app_breakpoints.dart';
+import 'package:game_city_app/core/values/app_dimensions.dart';
+import 'package:game_city_app/data/models/game_model.dart';
+import 'package:game_city_app/data/models/news_model.dart';
+import 'package:game_city_app/modules/community/views/user_profile_view.dart';
+import 'package:game_city_app/modules/home/controllers/home_controller.dart';
 import 'package:game_city_app/routes/app_routes.dart';
-import 'package:game_city_app/shared/header.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../core/values/app_colors.dart';
-import '../../../core/values/app_constants.dart';
-import '../../../data/models/game_model.dart';
-import '../../../data/models/news_model.dart';
 import '../../../shared/layout_mine.dart';
+import '../../../shared/widgets/error_widget.dart' as app_error;
 import '../../../shared/widgets/widgets.dart';
 import '../controllers/bases_controller.dart';
 import '../../../data/models/home_dashboard_model.dart';
-import '../../community/views/user_profile_view.dart';
-import 'package:timeago/timeago.dart' as timeago;
+import '../../wishlist/controllers/wishlist_controller.dart';
+import '../widgets/game_shelf.dart';
+import '../widgets/players_waiting_section.dart';
+import '../widgets/trending_news_section.dart';
 
-class BasesPage extends StatelessWidget {
+class BasesPage extends StatefulWidget {
   const BasesPage({super.key});
 
   @override
+  State<BasesPage> createState() => _BasesPageState();
+}
+
+class _BasesPageState extends State<BasesPage> {
+  late final BasesController controller;
+
+  // Whether this page created the controller. A pushed BasesPage shares the
+  // controller of the shell tab and must not close it.
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = !Get.isRegistered<BasesController>();
+    controller = Get.put(BasesController());
+    // Poster cards render a wishlist toggle; make sure its controller exists
+    // even when the wishlist tab has never been opened.
+    if (!Get.isRegistered<WishlistController>()) {
+      Get.put(WishlistController());
+    }
+  }
+
+  @override
+  void dispose() {
+    // Close the controller when the page is left so it stops working in the
+    // background; it is re-created when the page is shown again.
+    if (_ownsController) {
+      Get.delete<BasesController>();
+    }
+    super.dispose();
+  }
+
+  // ── Navigation ─────────────────────────────────────────────────────────
+
+  void _openGame(Game game) {
+    if (game.id == null) return;
+    Get.toNamed(AppRoutes.gameDetails, arguments: {'gameId': game.id});
+  }
+
+  void _openGamesList({required String type, required String title}) {
+    Get.toNamed(AppRoutes.gamesList, arguments: {'type': type, 'title': title});
+  }
+
+  void _openPlayersWaiting() {
+    Get.toNamed(AppRoutes.playersWaiting);
+  }
+
+  void _openPlayerProfile(MatchmakerUser player) {
+    final userId = player.user?.id;
+    if (userId == null || userId.isEmpty) return;
+    Get.to(() => UserProfileView(userId: userId));
+  }
+
+  /// "عرض المزيد" for news switches to the existing news tab instead of
+  /// opening a duplicate page.
+  void _openNewsTab() {
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().changePage(2);
+    } else {
+      Get.toNamed(AppRoutes.news);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = Get.put(BasesController());
     final colorScheme = Theme.of(context).colorScheme;
-    final isDesktopOrTablet = context.isDesktopOrTablet;
+    final sectionSpacing = AppDimensions.sectionSpacing(context);
 
     return LayoutMine(
       body: Obx(() {
@@ -35,28 +101,22 @@ class BasesPage extends StatelessWidget {
 
         final data = controller.dashboard.value;
         if (data == null) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Colors.white24,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'فشل تحميل البيانات',
-                  style: TextStyle(color: AppColors.primaryDark),
-                ),
-                IconButton(
-                  onPressed: () => controller.fetchDashboard(),
-                  icon: const Icon(Icons.refresh, color: AppColors.primaryDark),
-                ),
-              ],
-            ),
+          return app_error.ErrorWidget(
+            message: 'فشل تحميل البيانات',
+            onRetry: () => controller.fetchDashboard(),
           );
         }
+
+        final advertisements = data.advertisements ?? const <Advertisement>[];
+        final trendingNews =
+            data.trendingNews ?? data.latestNews ?? const <News>[];
+        final freeGames = data.latestFreeGames ?? const <Game>[];
+        final offers = data.discountedGames ?? const <Game>[];
+        final playersWaiting =
+            data.playersWaiting ??
+            data.randomMatchmakers ??
+            const <MatchmakerUser>[];
+        final suggested = data.suggestedGames ?? const <Game>[];
 
         return RefreshIndicator(
           onRefresh: () => controller.fetchDashboard(),
@@ -64,824 +124,79 @@ class BasesPage extends StatelessWidget {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // --- Header ---
-              SliverToBoxAdapter(child: Header(title: 'الواجهة الرئيسية')),
-
-              // --- Advertisements Carousel (auto-slide, responsive) ---
-              if (data.advertisements != null &&
-                  data.advertisements!.isNotEmpty)
+              // ── Advertisements carousel ────────────────────────────
+              if (advertisements.isNotEmpty)
                 SliverToBoxAdapter(
-                  child: AdsCarouselWidget(ads: data.advertisements!),
+                  child: AdsCarouselWidget(ads: advertisements),
                 ),
 
-              // --- Suggested Players ---
-              if (data.randomFriends != null && data.randomFriends!.isNotEmpty)
+              // ── Trending news (1 hero + 2 compact) ────────────────
+              if (trendingNews.isNotEmpty)
                 SliverToBoxAdapter(
-                  child: _buildSuggestedPlayers(context, data.randomFriends!),
-                ),
-
-              // --- Latest Free Games (responsive grid) ---
-              if (data.latestFreeGames != null &&
-                  data.latestFreeGames!.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _buildLatestFreeGames(context, data.latestFreeGames!),
-                ),
-
-              // --- Wishlist Games (responsive grid) ---
-              if (data.wishlistGames != null && data.wishlistGames!.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _buildWishlistGames(context, data.wishlistGames!),
-                ),
-
-              // --- Online Matchmakers (with Games) ---
-              if (data.randomMatchmakers != null &&
-                  data.randomMatchmakers!.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _buildRandomMatchmakers(
-                    context,
-                    data.randomMatchmakers!,
+                  child: TrendingNewsSection(
+                    news: trendingNews,
+                    onSeeMore: _openNewsTab,
                   ),
                 ),
 
-              // --- Latest News ---
-              if (data.latestNews != null && data.latestNews!.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(height: isDesktopOrTablet ? 32 : 24),
-                        Text(
-                          'آخر الأخبار',
-                          style: TextStyle(
-                            color: AppColors.primaryDark,
-                            fontSize: isDesktopOrTablet ? 20 : 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+              // ── Free games right now ───────────────────────────────
+              if (freeGames.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: GameShelf(
+                    title: 'ألعاب حالياً مجانية',
+                    games: freeGames,
+                    onGameTap: _openGame,
+                    onSeeMore: () => _openGamesList(
+                      type: 'giveaways',
+                      title: 'ألعاب مجانية الآن',
                     ),
                   ),
                 ),
 
-              if (data.latestNews != null && data.latestNews!.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) =>
-                          _buildNewsItem(context, data.latestNews![index]),
-                      childCount: data.latestNews!.length,
+              // ── Offers available right now ─────────────────────────
+              if (offers.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: GameShelf(
+                    title: 'عروض حالياً متوفرة',
+                    games: offers,
+                    onGameTap: _openGame,
+                    onSeeMore: () => _openGamesList(
+                      type: 'discountedGames',
+                      title: 'عروض متاحة الآن',
                     ),
                   ),
                 ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              // ── Players waiting for you ────────────────────────────
+              if (playersWaiting.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: PlayersWaitingSection(
+                    players: playersWaiting,
+                    onSeeMore: _openPlayersWaiting,
+                    onPlayerTap: _openPlayerProfile,
+                  ),
+                ),
+
+              // ── Suggested for you ──────────────────────────────────
+              if (suggested.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: GameShelf(
+                    title: 'ألعاب مقترحة لك',
+                    games: suggested,
+                    onGameTap: _openGame,
+                    onSeeMore: () => _openGamesList(
+                      type: 'forYou',
+                      title: 'ألعاب مقترحة لك',
+                    ),
+                  ),
+                ),
+
+              // ── Bottom breathing room ──────────────────────────────
+              SliverToBoxAdapter(child: SizedBox(height: sectionSpacing + 100)),
             ],
           ),
         );
       }),
-    );
-  }
-
-  // ─── News Item ─────────────────────────────────────────────────────────────
-
-  Widget _buildSuggestedPlayers(
-    BuildContext context,
-    List<RandomUser> players,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-          child: Text(
-            'الاصدقاء',
-            style: TextStyle(
-              color: AppColors.primaryDark,
-              fontSize: context.isDesktopOrTablet ? 20 : 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: players.length,
-            itemBuilder: (context, index) {
-              final player = players[index];
-              return GestureDetector(
-                // onTap: () => Get.to(() => UserProfileView(userId: player.id!)),
-                onTap: () {
-                  if (Get.width > AppBreakpoints.mobileBreakpoint) {
-                    Get.dialog(
-                      UserProfileView(
-                        userId: player.id ?? '',
-                        heroTag: 'avatar_${player.id}',
-                      ),
-                    );
-                  } else {
-                    Get.to(() => UserProfileView(userId: player.id!));
-                  }
-                },
-                child: Container(
-                  width: 80,
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 2,
-                          ),
-                        ),
-                        child: SizedBox(
-                          width: 56,
-                          height: 56,
-                          child: ClipOval(
-                            child:
-                                (player.userImage != null &&
-                                    player.userImage!.isNotEmpty &&
-                                    player.userImage!.first.isNotEmpty)
-                                ? CachedNetworkImage(
-                                    imageUrl: player.userImage!.first,
-                                    width: 56,
-                                    height: 56,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => const Icon(
-                                      Icons.person,
-                                      color: Colors.white30,
-                                      size: 28,
-                                    ),
-                                    errorWidget: (_, __, ___) => const Icon(
-                                      Icons.person,
-                                      color: Colors.white30,
-                                      size: 28,
-                                    ),
-                                    imageBuilder: (_, p) => Container(
-                                      decoration: BoxDecoration(
-                                        image: DecorationImage(
-                                          image: p,
-                                          fit: BoxFit.cover,
-                                          colorFilter: ColorFilter.mode(
-                                            Colors.black.withOpacity(0.3),
-                                            BlendMode.darken,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.person,
-                                    color: Colors.white30,
-                                    size: 28,
-                                  ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        player.fullName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Latest Free Games ─────────────────────────────────────────────────────
-
-  Widget _buildLatestFreeGames(BuildContext context, List<Game> games) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, 16),
-          child: Text(
-            'أحدث  الالعاب المجانية',
-            style: TextStyle(
-              color: AppColors.primaryDark,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 160,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: games.length,
-            itemBuilder: (context, index) {
-              final game = games[index];
-              return Container(
-                width: 240,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                child: CustomCard(
-                  padding: EdgeInsets.zero,
-                  onTap: () {
-                    Get.toNamed(
-                      AppRoutes.gameDetails,
-                      arguments: {'gameId': game.id},
-                    );
-                  },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      children: [
-                        if (game.image != null && game.image!.isNotEmpty)
-                          CachedNetworkImage(
-                            imageUrl: game.image!,
-                            placeholder: (context, url) => Container(
-                              color: Colors.white10,
-                              child: const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Image.network(
-                              AppConstants.defaultGameImage,
-                              fit: BoxFit.cover,
-                            ),
-                            width: double.infinity,
-                            height: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                        else
-                          Image.network(
-                            AppConstants.defaultGameImage,
-                            width: double.infinity,
-                            height: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withOpacity(0.8),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 12,
-                          left: 12,
-                          right: 12,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                game.title ?? '',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      game.store ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.6),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    game.worth ?? 'Free',
-                                    style: const TextStyle(
-                                      decoration: TextDecoration.lineThrough,
-                                      color: Colors.grey,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'مجاني',
-                                      style: Get.textTheme.labelSmall!.copyWith(
-                                        color: Colors.black,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Wishlist Games ────────────────────────────────────────────────────────
-
-  Widget _buildWishlistGames(BuildContext context, List<Game> games) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'قائمة أمنياتي',
-                style: TextStyle(
-                  color: AppColors.primaryDark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              TextButton(
-                onPressed: () => Get.toNamed(AppRoutes.wishlist),
-                child: const Text('المزيد'),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 160,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: games.length,
-            itemBuilder: (context, index) {
-              final game = games[index];
-              return Container(
-                width: 240,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                child: CustomCard(
-                  padding: EdgeInsets.zero,
-                  onTap: () {
-                    Get.toNamed(
-                      AppRoutes.gameDetails,
-                      arguments: {'gameId': game.id},
-                    );
-                  },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      children: [
-                        if (game.image != null && game.image!.isNotEmpty)
-                          CachedNetworkImage(
-                            imageUrl: game.image!,
-                            placeholder: (context, url) => Container(
-                              color: Colors.white10,
-                              child: const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Image.network(
-                              AppConstants.defaultGameImage,
-                              fit: BoxFit.cover,
-                            ),
-                            width: double.infinity,
-                            height: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                        else
-                          Image.network(
-                            AppConstants.defaultGameImage,
-                            width: double.infinity,
-                            height: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withOpacity(0.8),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 12,
-                          left: 12,
-                          right: 12,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                game.title ?? '',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    game.store ?? '',
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.6),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  if (game.status == 'available')
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'متاح',
-                                        style: Get.textTheme.labelSmall!
-                                            .copyWith(
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    )
-                                  else if (game.status == 'coming_soon')
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'قادمة',
-                                        style: Get.textTheme.labelSmall!
-                                            .copyWith(
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Random Matchmakers (with Games) ──────────────────────────────────────
-
-  Widget _buildRandomMatchmakers(
-    BuildContext context,
-    List<MatchmakerUser> matchmakers,
-  ) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, 16),
-          child: Text(
-            'يلعبون نفس ألعابك',
-            style: TextStyle(
-              color: AppColors.primaryDark,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 200,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: matchmakers.length,
-            itemBuilder: (context, index) {
-              final matchmaker = matchmakers[index];
-              final user = matchmaker.user;
-              final game = matchmaker.game;
-              if (user == null) return const SizedBox.shrink();
-
-              return GestureDetector(
-                onTap: () {
-                  if (Get.width > AppBreakpoints.mobileBreakpoint) {
-                    Get.dialog(
-                      UserProfileView(
-                        userId: user.id ?? '',
-                        heroTag: 'avatar_${user.id}',
-                      ),
-                    );
-                  } else {
-                    Get.to(() => UserProfileView(userId: user.id!));
-                  }
-                },
-                child: Container(
-                  width: 160,
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.white.withOpacity(0.06),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.08),
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      // --- Game Image or Placeholder ---
-                      Expanded(
-                        flex: 3,
-                        child: Stack(
-                          children: [
-                            // Background: game image or gradient
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(15),
-                              ),
-                              child:
-                                  game != null &&
-                                      game.image != null &&
-                                      game.image!.isNotEmpty
-                                  ? CachedNetworkImage(
-                                      imageUrl: game.image!,
-                                      width: double.infinity,
-                                      height: double.infinity,
-                                      fit: BoxFit.cover,
-                                      placeholder: (context, url) =>
-                                          _matchmakerGamePlaceholder(),
-                                      errorWidget: (context, url, error) =>
-                                          _matchmakerGamePlaceholder(),
-                                    )
-                                  : _matchmakerGamePlaceholder(),
-                            ),
-                            // Gradient overlay
-                            Container(
-                              decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(15),
-                                ),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withOpacity(0.7),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            // Game title at bottom of image
-                            if (game != null)
-                              Positioned(
-                                bottom: 8,
-                                left: 8,
-                                right: 8,
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.sports_esports,
-                                      color: Colors.white70,
-                                      size: 12,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        game.title ?? '',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (game == null)
-                              const Positioned(
-                                bottom: 8,
-                                left: 8,
-                                right: 8,
-                                child: Text(
-                                  '🎮 يبحث عن شريك',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      // --- User Info ---
-                      Expanded(
-                        flex: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: [
-                              // Avatar
-                              SafeCachedAvatar(
-                                user: user.toUserModel(),
-                                radius: 18,
-                                backgroundColor: Colors.white10,
-                                borderColor: game != null
-                                    ? colorScheme.primary
-                                    : Colors.grey,
-                                borderWidth: 2,
-                              ),
-                              const SizedBox(width: 8),
-                              // Name
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      user.fullName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '@${user.userName ?? ''}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.4),
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _matchmakerGamePlaceholder() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.secondaryDark.withOpacity(0.6),
-            AppColors.primaryDark.withOpacity(0.3),
-          ],
-        ),
-      ),
-      child: const Center(
-        child: Icon(Icons.sports_esports, color: Colors.white10, size: 48),
-      ),
-    );
-  }
-
-  // ─── News Item ─────────────────────────────────────────────────────────────
-
-  Widget _buildNewsItem(BuildContext context, News news) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: CustomCard(
-        padding: const EdgeInsets.all(12),
-        onTap: () {
-          Get.toNamed(AppRoutes.newsDetails, arguments: news);
-        },
-        child: Row(
-          children: [
-            if (news.images != null && news.images!.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: CachedNetworkImage(
-                  imageUrl: news.images!.first,
-                  width: 90,
-                  height: 90,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    news.title ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.access_time,
-                        size: 14,
-                        color: Colors.white.withOpacity(0.4),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        news.createdAt != null
-                            ? timeago.format(news.createdAt!, locale: 'ar')
-                            : '',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.4),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -967,22 +282,23 @@ class _AdsCarouselWidgetState extends State<AdsCarouselWidget> {
               _onUserInteraction();
               return false;
             },
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: carouselHeight,
-                minWidth: 500,
-                maxWidth: 700,
-              ),
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: widget.ads.length,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                itemBuilder: (context, index) {
-                  final ad = widget.ads[index];
-                  return _AdCard(ad: ad);
-                },
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: carouselHeight,
+                  maxWidth: 700,
+                ),
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: widget.ads.length,
+                  onPageChanged: (index) {
+                    setState(() => _currentPage = index);
+                  },
+                  itemBuilder: (context, index) {
+                    final ad = widget.ads[index];
+                    return _AdCard(ad: ad);
+                  },
+                ),
               ),
             ),
           ),
@@ -1032,13 +348,6 @@ class _AdCard extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: ad.imageUrl!,
                 fit: BoxFit.contain,
-                imageBuilder: (context, imageProvider) => Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Image(image: imageProvider, fit: BoxFit.cover),
-                ),
                 placeholder: (context, url) => const Center(
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),

@@ -1,0 +1,51 @@
+00:00 +0: loading C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart
+00:00 +0: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: GameUserState parses the backend userState payload
+00:00 +1: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: GameUserState defaults to empty for missing or invalid input
+00:00 +2: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: GameUserState copyWith only changes the requested flag
+00:00 +3: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: GameUserState round-trips through toJson
+00:00 +4: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: Game membership helpers exposes userState through getters
+00:00 +5: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: Game membership helpers is empty when the payload has no userState
+00:00 +6: C:/Users/omer1/Music/flutter app/game_city_app/test/game_user_state_test.dart: Game membership helpers copyWithUserState replaces only the membership state
+00:03 +7: C:/Users/omer1/Music/flutter app/game_city_app/test/home_dashboard_model_test.dart: HomeDashboardModel parses the new dashboard sections
+00:03 +8: C:/Users/omer1/Music/flutter app/game_city_app/test/home_dashboard_model_test.dart: HomeDashboardModel falls back to legacy keys for older servers
+00:03 +9: C:/Users/omer1/Music/flutter app/game_city_app/test/home_dashboard_model_test.dart: PlayersWaitingResponse parses items and pagination metadata
+00:10 +10: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsFeedState append skips duplicate ids across pages
+00:10 +11: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsFeedState reset clears items, ids and pagination
+00:10 +12: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsFeedState two feeds keep independent items and pages
+00:10 +13: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsMatch parses the backend match payload
+00:10 +14: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsMatch missing match stays null for explore items
+00:10 +15: C:/Users/omer1/Music/flutter app/game_city_app/test/news_feed_state_test.dart: NewsMatch reason label falls back to the genre
+00:14 +16: C:/Users/omer1/Music/flutter app/game_city_app/test/player_waiting_card_test.dart: shows the player identity and reacts to taps
+00:20 +17: C:/Users/omer1/Music/flutter app/game_city_app/test/player_waiting_card_test.dart: falls back to a label when the shared game is missing
+00:25 +18: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_default_images_test.dart: SafeCachedAvatar fallback shows initials when the user has no picture
+00:27 +19: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:27 +20: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:28 +21: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:28 +22: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:28 +23: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:29 +23: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_default_images_test.dart: ProfileDefaultCover renders the branded cover with the app name
+unhandled element <style/>; Picture key: Svg loader
+00:29 +24: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:29 +25: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +26: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +27: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +28: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +29: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +30: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +31: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +32: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +33: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +34: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +35: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+00:30 +36: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader lays out expanded and collapsed
+unhandled element <style/>; Picture key: Svg loader
+00:31 +37: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: ProfileHeroHeader survives a short viewport
+00:31 +38: C:/Users/omer1/Music/flutter app/game_city_app/test/profile_hero_layout_test.dart: DesktopBanner lays out its identity block
+00:32 +39: C:/Users/omer1/Music/flutter app/game_city_app/test/section_header_test.dart: renders the title and fires the see-more action
+00:34 +40: C:/Users/omer1/Music/flutter app/game_city_app/test/section_header_test.dart: hides the action when no callback is provided
+00:37 +41: C:/Users/omer1/Music/flutter app/game_city_app/test/trending_news_section_test.dart: lays out one hero news above two compact news cards
+00:39 +42: C:/Users/omer1/Music/flutter app/game_city_app/test/trending_news_section_test.dart: lays out one hero news above two compact news cards
+00:39 +43: C:/Users/omer1/Music/flutter app/game_city_app/test/trending_news_section_test.dart: lays out one hero news above two compact news cards
+00:40 +44: C:/Users/omer1/Music/flutter app/game_city_app/test/trending_news_section_test.dart: caps the section at one hero plus two compact news
+00:40 +45: C:/Users/omer1/Music/flutter app/game_city_app/test/trending_news_section_test.dart: renders nothing when there are no news
+00:40 +46: All tests passed!

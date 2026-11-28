@@ -11,6 +11,7 @@ import '../../../data/models/invitation_model.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/google_auth_helper.dart';
+import '../../../modules/games/controllers/game_membership_controller.dart';
 import '../../../routes/app_routes.dart';
 
 /// ═══════════════════════════════════════════════════════════════
@@ -94,6 +95,9 @@ class AuthController extends GetxController {
           'levelName': userModel.value!.levelName,
           'levelArabicName': userModel.value!.levelArabicName,
           'levelProgress': userModel.value!.levelProgress,
+          'isVerified': userModel.value!.isVerified,
+          'isFriend': userModel.value!.isFriend,
+          'isBlocked': userModel.value!.isBlocked,
         }
       : {};
 
@@ -260,6 +264,7 @@ class AuthController extends GetxController {
         await fetchSocialMediaServices();
         await fetchGeneralInfoTypes();
         isLoggedIn.value = true;
+        _syncMembership();
         updateFcmToken();
         Get.snackbar(
           'نجاح',
@@ -388,6 +393,7 @@ class AuthController extends GetxController {
           await fetchGeneralInfoTypes();
 
           isLoggedIn.value = true;
+          _syncMembership();
           updateFcmToken();
           Get.snackbar(
             'نجاح',
@@ -659,6 +665,7 @@ class AuthController extends GetxController {
     try {
       isLoading.value = true;
       await _authRepository.verifyAccount(email, code);
+      _syncMembership();
       Get.offAllNamed(AppRoutes.home);
       Get.snackbar(
         'نجاح',
@@ -783,11 +790,21 @@ class AuthController extends GetxController {
     }
   }
 
+  /// Refreshes the «العب الآن / المفضلة / أحببت / مكتملة» flags after auth.
+  void _syncMembership() {
+    if (!Get.isRegistered<GameMembershipController>()) return;
+    Get.find<GameMembershipController>().refreshAll(force: true);
+  }
+
   void logout() {
     _storage.remove('token');
     _storage.remove('user');
     isLoggedIn.value = false;
     userModel.value = null;
+
+    if (Get.isRegistered<GameMembershipController>()) {
+      Get.find<GameMembershipController>().clear();
+    }
 
     Get.offAllNamed(AppRoutes.login);
 
@@ -802,7 +819,6 @@ class AuthController extends GetxController {
   // ═══════════════════════════════════════════════════════════════════
   // Invitation Methods
   // ═══════════════════════════════════════════════════════════════════
-
   /// Validate an invite code (public, no auth needed)
   Future<InvitationValidationResult> validateInviteCode(String code) async {
     try {

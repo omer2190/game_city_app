@@ -196,6 +196,7 @@ class _NewsDetailsViewState extends State<NewsDetailsView> {
               const NewsDetailsHeader(),
               NewsDetailsInfo(news: displayNews, controller: controller),
               NewsDetailsBody(news: displayNews),
+              LikeArea(news: displayNews, controller: controller),
               NewsDetailsComments(
                 newsId: displayNews.id!,
                 controller: controller,
@@ -259,6 +260,82 @@ class _NewsDetailsViewState extends State<NewsDetailsView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class LikeArea extends StatelessWidget {
+  const LikeArea({super.key, required this.news, required this.controller});
+
+  final News news;
+  final NewsDetailsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final isDesktop = context.isDesktop;
+    final horizontalPad = isDesktop ? 24.0 : 16.0;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+      child: Row(
+        children: [
+          const Spacer(),
+          Obx(
+            () => Text(
+              '${controller.likesCount.value}',
+              style: TextStyle(
+                color: colorScheme.primary,
+                fontSize: isDesktop ? 22 : 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          Obx(
+            () => TextButton.icon(
+              icon: Icon(
+                controller.isLiked.value
+                    ? Icons.thumb_up_alt_rounded
+                    : Icons.thumb_up_alt_outlined,
+                color: controller.isLiked.value
+                    ? colorScheme.primary
+                    : colorScheme.onSurface.withOpacity(0.5),
+                size: isDesktop ? 30 : 28,
+              ),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                backgroundColor: controller.isLiked.value
+                    ? Colors.transparent
+                    : colorScheme.primary.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () => controller.toggleLike(news.id!),
+              label: controller.isLiked.value
+                  ? Text(
+                      'إلغاء الإعجاب',
+                      style: TextStyle(
+                        color: colorScheme.primary,
+                        fontSize: isDesktop ? 16 : 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                  : Text(
+                      'أعجبني',
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withOpacity(0.7),
+                        fontSize: isDesktop ? 16 : 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

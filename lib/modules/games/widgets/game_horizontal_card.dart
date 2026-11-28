@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/game_model.dart';
+import '../../../shared/widgets/game_state_badges.dart';
 
 /// A compact horizontal card used in home page sections.
 class GameHorizontalCard extends StatelessWidget {
@@ -90,6 +91,13 @@ class GameHorizontalCard extends StatelessWidget {
                       top: 4,
                       right: 4,
                       child: _buildDiscountBadge(context),
+                    ),
+                  // Membership badges (liked / wishlist / completed)
+                  if (game.id != null)
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: GameStateBadges(gameId: game.id, size: 16),
                     ),
                 ],
               ),

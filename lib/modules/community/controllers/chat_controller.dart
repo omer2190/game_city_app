@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/services/app_lifecycle_service.dart';
 import '../../../data/repositories/chat_repository.dart';
 
 const _kDbBase =
@@ -23,13 +24,14 @@ class ChatController extends GetxController {
   List<Map<String, dynamic>> get messages => _messages;
 
   Timer? _pollTimer;
+  bool _fetchInFlight = false;
 
   @override
   void onInit() {
     super.onInit();
     _fetchMessages();
     _pollTimer = Timer.periodic(
-      const Duration(seconds: 5),
+      const Duration(seconds: 10),
       (_) => _fetchMessages(),
     );
   }
@@ -43,6 +45,8 @@ class ChatController extends GetxController {
   }
 
   Future<void> _fetchMessages() async {
+    if (_fetchInFlight || !canPollInBackground()) return;
+    _fetchInFlight = true;
     try {
       final token = await _getIdToken();
       final uri = Uri.parse(
@@ -78,6 +82,8 @@ class ChatController extends GetxController {
       _messages.assignAll(last50);
     } catch (e) {
       debugPrint('Group chat REST fetch error: $e');
+    } finally {
+      _fetchInFlight = false;
     }
   }
 

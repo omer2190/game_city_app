@@ -5,16 +5,14 @@ import 'package:game_city_app/shared/layout_mine.dart';
 import 'package:get/get.dart';
 import '../../../data/models/game_model.dart';
 import '../controllers/global_games_controller.dart';
-import '../../profile/controllers/user_play_now_controller.dart';
+import '../../games/controllers/game_membership_controller.dart';
+import '../../../shared/widgets/game_state_badges.dart';
 import '../../../shared/widgets/widgets.dart';
 
 class GlobalGamesView extends StatelessWidget {
   GlobalGamesView({super.key});
 
   final GlobalGamesController controller = Get.put(GlobalGamesController());
-  final UserPlayNowController playNowController = Get.put(
-    UserPlayNowController(),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +99,15 @@ class GlobalGamesView extends StatelessWidget {
                     final gameId = game.id ?? '';
 
                     return Obx(() {
-                      final isPlaying = playNowController.isPlaying(gameId);
+                      final membership =
+                          Get.isRegistered<GameMembershipController>()
+                          ? Get.find<GameMembershipController>()
+                          : null;
+                      final state =
+                          membership?.stateOf(gameId) ?? GameUserState.empty;
+                      final isPlaying = state.inPlayNow;
+                      final isSaved = state.inWishlist;
+
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         child: CustomCard(
@@ -150,17 +156,46 @@ class GlobalGamesView extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
+                                    const SizedBox(height: 4),
+                                    GameStateBadges(gameId: game.id, size: 16),
                                   ],
                                 ),
                               ),
                               IconButton(
                                 onPressed: () {
-                                  if (isPlaying) {
-                                    playNowController.removeGame(gameId);
-                                  } else {
-                                    playNowController.addGame(gameId);
+                                  if (membership == null) {
+                                    Get.snackbar(
+                                      'تنبيه',
+                                      'يرجى تسجيل الدخول أولاً',
+                                    );
+                                    return;
                                   }
+                                  membership.toggleWishlist(game);
                                 },
+                                tooltip: 'إضافة إلى المفضلة',
+                                icon: Icon(
+                                  isSaved
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_border_rounded,
+                                  color: isSaved
+                                      ? Colors.amber
+                                      : colorScheme.onSurface.withOpacity(0.6),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () {
+                                  if (membership == null) {
+                                    Get.snackbar(
+                                      'تنبيه',
+                                      'يرجى تسجيل الدخول أولاً',
+                                    );
+                                    return;
+                                  }
+                                  membership.togglePlayNow(game);
+                                },
+                                tooltip: isPlaying
+                                    ? 'إزالة من العب الآن'
+                                    : 'إضافة إلى العب الآن',
                                 icon: Icon(
                                   isPlaying
                                       ? Icons.remove_circle_rounded

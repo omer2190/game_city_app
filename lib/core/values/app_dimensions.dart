@@ -24,7 +24,7 @@ class AppDimensions {
   /// - Desktop: 32px
   static double horizontalPadding(BuildContext context) {
     return switch (context.screenType) {
-      ScreenType.mobile => 16.0,
+      ScreenType.mobile => 8.0,
       ScreenType.tablet => 24.0,
       ScreenType.desktop => 32.0,
     };
@@ -98,6 +98,20 @@ class AppDimensions {
   /// - Desktop: 5 columns (7 for wide)
   static int playerGridCrossAxisCount(BuildContext context) {
     if (context.isWide) return 7;
+    return switch (context.screenType) {
+      ScreenType.mobile => 3,
+      ScreenType.tablet => 4,
+      ScreenType.desktop => 5,
+    };
+  }
+
+  /// Number of columns for the profile "favorites" poster grid.
+  ///
+  /// - Mobile: 3 columns
+  /// - Tablet: 4 columns
+  /// - Desktop: 5 columns (6 for wide)
+  static int favoritesGridCrossAxisCount(BuildContext context) {
+    if (context.isWide) return 6;
     return switch (context.screenType) {
       ScreenType.mobile => 3,
       ScreenType.tablet => 4,

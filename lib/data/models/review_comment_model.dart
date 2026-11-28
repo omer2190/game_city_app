@@ -7,6 +7,9 @@ class ReviewComment {
   final Game? gameId;
   final int? rating;
   final String? content;
+  final int? likesCount;
+  final bool? userLiked;
+  final int? repliesCount;
   final String? createdAt;
   final String? updatedAt;
 
@@ -16,6 +19,9 @@ class ReviewComment {
     this.gameId,
     this.rating,
     this.content,
+    this.likesCount,
+    this.userLiked,
+    this.repliesCount,
     this.createdAt,
     this.updatedAt,
   });
@@ -35,6 +41,9 @@ class ReviewComment {
           : null,
       rating: json['rating'],
       content: json['content'],
+      likesCount: json['likesCount'] ?? 0,
+      userLiked: json['userLiked'] ?? false,
+      repliesCount: json['repliesCount'] ?? 0,
       createdAt: json['createdAt'],
       updatedAt: json['updatedAt'],
     );
@@ -46,9 +55,33 @@ class ReviewComment {
     'gameId': gameId?.id,
     'rating': rating,
     'content': content,
+    'likesCount': likesCount,
+    'userLiked': userLiked,
+    'repliesCount': repliesCount,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
   };
+
+  ReviewComment copyWith({
+    int? likesCount,
+    bool? userLiked,
+    int? repliesCount,
+    String? content,
+    int? rating,
+  }) {
+    return ReviewComment(
+      id: id,
+      userId: userId,
+      gameId: gameId,
+      rating: rating ?? this.rating,
+      content: content ?? this.content,
+      likesCount: likesCount ?? this.likesCount,
+      userLiked: userLiked ?? this.userLiked,
+      repliesCount: repliesCount ?? this.repliesCount,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
 }
 
 class ReviewCommentsResponse {

@@ -27,17 +27,60 @@ class CommunityView extends StatefulWidget {
 class _CommunityViewState extends State<CommunityView>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final SuggestedFriendsController suggestedController = Get.put(
-    SuggestedFriendsController(),
-  );
-  final FriendsController friendsController = Get.put(FriendsController());
-  final RoomsController roomsController = Get.put(RoomsController());
+
+  late final SuggestedFriendsController suggestedController;
+  late final FriendsController friendsController;
+  late final RoomsController roomsController;
   final AuthController authController = Get.find<AuthController>();
+
+  // Whether this page created each controller. A pushed CommunityView (e.g.
+  // via the messages button) shares the controllers of the page below it and
+  // must not close them.
+  late final bool _ownsSuggested;
+  late final bool _ownsFriends;
+  late final bool _ownsRooms;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+
+    _ownsSuggested = !Get.isRegistered<SuggestedFriendsController>();
+    _ownsFriends = !Get.isRegistered<FriendsController>();
+    _ownsRooms = !Get.isRegistered<RoomsController>();
+
+    suggestedController = Get.put(SuggestedFriendsController());
+    friendsController = Get.put(FriendsController());
+    roomsController = Get.put(RoomsController());
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    // Close the controllers when the page is left so their polling timers
+    // and HTTP clients are released.
+    if (_ownsSuggested) {
+      Get.delete<SuggestedFriendsController>();
+    }
+    if (_ownsFriends) {
+      Get.delete<FriendsController>();
+    }
+    if (_ownsRooms) {
+      Get.delete<RoomsController>();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Fetch data when the view is first built
+    if (authController.isLoggedIn.value) {
+      friendsController.fetchFriends();
+      friendsController.fetchPendingRequests();
+      suggestedController.fetchSuggestions();
+      roomsController.fetchRooms();
+    }
   }
 
   @override
@@ -50,10 +93,6 @@ class _CommunityViewState extends State<CommunityView>
         children: [
           Header(
             title: 'المجتمع',
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back),
-              onPressed: () => Get.back(),
-            ),
             trailing: Row(
               children: [
                 // Hide search icon on desktop – the split-panel search bar
@@ -243,6 +282,7 @@ class _CommunityViewState extends State<CommunityView>
       margin: const EdgeInsets.only(bottom: 12),
       child: CustomCard(
         padding: EdgeInsets.zero,
+        color: Colors.transparent,
         onTap: () => Get.to(() => ChatView(recipient: user)),
         child: Padding(
           padding: const EdgeInsets.all(12),

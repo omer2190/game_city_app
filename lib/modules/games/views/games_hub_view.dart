@@ -16,9 +16,12 @@ class GamesHubView extends StatefulWidget {
 }
 
 class _GamesHubViewState extends State<GamesHubView> {
-  final PersonalizedGamesController controller = Get.put(
-    PersonalizedGamesController(),
-  );
+  late final PersonalizedGamesController controller;
+
+  // Whether this page created the controller. A pushed GamesHubView route
+  // shares the controller of the shell tab and must not close it.
+  late final bool _ownsController;
+
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -29,6 +32,8 @@ class _GamesHubViewState extends State<GamesHubView> {
   @override
   void initState() {
     super.initState();
+    _ownsController = !Get.isRegistered<PersonalizedGamesController>();
+    controller = Get.put(PersonalizedGamesController());
     _scrollController.addListener(_onScroll);
   }
 
@@ -38,6 +43,11 @@ class _GamesHubViewState extends State<GamesHubView> {
     _scrollController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    // Close the controller when the page is left so it stops working in the
+    // background; it is re-created when the page is shown again.
+    if (_ownsController) {
+      Get.delete<PersonalizedGamesController>();
+    }
     super.dispose();
   }
 
@@ -237,7 +247,7 @@ class _GamesHubViewState extends State<GamesHubView> {
     return RefreshIndicator(
       onRefresh: controller.refresh,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 100),
         children: [
           GameSectionRow(
             title: 'مجانية الآن',
@@ -290,27 +300,6 @@ class _GamesHubViewState extends State<GamesHubView> {
             onSeeAll: () =>
                 _navigateToSearch(title: 'ألعاب لك', type: 'forYou'),
           ),
-
-          // GameSectionRow(
-          //   title: 'القادمة قريباً',
-          //   games: controller.comingSoon,
-          //   onGameTap: (game) => _navigateToDetails(game),
-          //   onSeeAll: () =>
-          //       _navigateToSearch(title: 'القادمة قريباً', type: 'comingSoon'),
-          // ),
-          // GameSectionRow(
-          //   title: 'ألعابك المفضلة',
-          //   games: controller.favoriteGames,
-          //   onGameTap: (game) => _navigateToDetails(game),
-          //   // onSeeAll: () => _navigateToSearch(title: 'ألعابك المفضلة'),
-          // ),
-          // GameSectionRow(
-          //   title: 'العب الآن',
-          //   games: controller.playNowGames,
-          //   onGameTap: (game) => _navigateToDetails(game),
-          //   // onSeeAll: () => _navigateToSearch(title: 'العب الآن'),
-          // ),
-          // SizedBox(height: 50),
         ],
       ),
     );

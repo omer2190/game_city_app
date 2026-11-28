@@ -35,6 +35,7 @@ class NewsDetailsComments extends StatelessWidget {
         return CustomCard(
           width: double.infinity,
           padding: const EdgeInsets.all(30),
+          color: Colors.transparent,
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/repositories/social_repository.dart';
@@ -14,7 +15,23 @@ class UserProfileController extends GetxController {
   var isBlocked = false.obs;
   var isBlocking = false.obs;
 
+  /// Whether the last [loadUserProfile] call failed.
+  var hasError = false.obs;
+
+  /// Id of the profile currently held in [user].
+  String? _loadedUserId;
+
   Future<void> loadUserProfile(String userId) async {
+    // Switching to another profile: drop the previous user right away so the
+    // old profile is never rendered under the new id.
+    if (_loadedUserId != userId) {
+      user.value = null;
+      requestSent.value = false;
+      isBlocked.value = false;
+    }
+    _loadedUserId = userId;
+    hasError(false);
+
     try {
       isLoading(true);
       requestSent(false); // Reset
@@ -23,6 +40,8 @@ class UserProfileController extends GetxController {
       // التحقق من حالة الحظر
       await _checkBlockStatus(userId);
     } catch (e) {
+      hasError(true);
+      if (kDebugMode) debugPrint('Error loading user profile: $e');
       Get.snackbar('خطأ', 'فشل تحميل ملف تعريف المستخدم: $e');
     } finally {
       isLoading(false);

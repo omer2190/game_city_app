@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
+// Smoke tests for the app's design tokens.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// The previous template "counter" test never matched this app (there is no
+// counter and no `+` button), so it failed on every run.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:game_city_app/main.dart';
+import 'package:game_city_app/core/values/app_colors.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('AppColors', () {
+    test('dark palette is opaque and distinct', () {
+      const tokens = [
+        AppColors.primaryDark,
+        AppColors.secondaryDark,
+        AppColors.neutralDark,
+        AppColors.backgroundDark,
+        AppColors.surfaceDark,
+      ];
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      for (final color in tokens) {
+        expect(color.a, 1.0, reason: '$color should be fully opaque');
+      }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(
+        AppColors.backgroundDark,
+        isNot(equals(AppColors.primaryDark)),
+        reason: 'background must not equal the accent colour',
+      );
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('functional colours keep their semantic meaning', () {
+      // Red-ish error, green-ish success.
+      expect(AppColors.error.r, greaterThan(AppColors.error.g));
+      expect(AppColors.success.g, greaterThan(AppColors.success.r));
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../data/models/game_model.dart';
+import '../../../routes/app_routes.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../global_games/views/global_games_view.dart';
 import '../../installed_games/views/installed_games_view.dart';
@@ -41,6 +42,11 @@ class ProfilePlayNowSection extends StatelessWidget {
                   Icons.add_circle_outline,
                   color: colorScheme.primary,
                 ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Get.toNamed(AppRoutes.myGames, arguments: {'tab': 0}),
+                child: const Text('عرض الكل'),
               ),
               if (isDesktop)
                 IconButton(

@@ -15,10 +15,10 @@
 /// ```
 library;
 
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/values/app_breakpoints.dart';
+import '../../../core/values/app_colors.dart';
 import '../../notifications/controllers/notifications_controller.dart';
 import 'desktop_sidebar.dart';
 
@@ -84,150 +84,92 @@ class ResponsiveShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: pages[currentIndex],
-      floatingActionButton: _buildFAB(context, notificationsController),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _buildBottomNav(context, notificationsController),
-    );
-  }
-
-  // ── Mobile FAB (Online Search) ───────────────────────────────────────────
-
-  Widget _buildFAB(BuildContext context, NotificationsController nc) {
-    return Container(
-      height: 65,
-      width: 65,
-      decoration: const BoxDecoration(shape: BoxShape.circle),
-      child: FloatingActionButton(
-        onPressed: () => onTabChanged(2),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        shape: CircleBorder(
-          side: BorderSide(
-            color: currentIndex == 2
-                ? Theme.of(context).colorScheme.primary
-                : Colors.black,
-            width: currentIndex == 2 ? 3 : 1,
-          ),
-        ),
-        elevation: 0,
-        child: Icon(
-          Icons.saved_search,
-          size: 32,
-          color: currentIndex == 2
-              ? Theme.of(context).colorScheme.primary
-              : Colors.white,
-        ),
-      ),
     );
   }
 
   // ── Mobile BottomNavigationBar ────────────────────────────────────────────
 
   Widget _buildBottomNav(BuildContext context, NotificationsController nc) {
-    return Container(
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      onTap: (index) {
+        // if (index != 2) {
+        onTabChanged(index);
+        // }
+      },
+      elevation: 0,
+      showSelectedLabels: false,
+      showUnselectedLabels: false,
+      backgroundColor: AppColors.surfaceDark2,
+      fixedColor: AppColors.surfaceDark2,
+      items: [
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.home,
+            size: 24,
+            color: currentIndex == 0
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(0),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-          child: Container(
-            child: BottomNavigationBar(
-              currentIndex: currentIndex,
-              onTap: (index) {
-                if (index != 2) {
-                  onTabChanged(index);
-                }
-              },
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              type: BottomNavigationBarType.fixed,
-              showSelectedLabels: true,
-              showUnselectedLabels: false,
-              selectedItemColor: Theme.of(context).colorScheme.primary,
-              unselectedItemColor: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant.withOpacity(0.5),
-              selectedFontSize: 12,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
-              items: [
-                BottomNavigationBarItem(
-                  icon: Obx(
-                    () => Stack(
-                      children: [
-                        Icon(
-                          Icons.home,
-                          size: 24,
-                          color: currentIndex == 0
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.white,
-                        ),
-                        if (nc.unreadCount > 0)
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 10,
-                                minHeight: 10,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  label: 'الرئيسية',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(
-                    Icons.newspaper,
-                    size: 24,
-                    color: currentIndex == 1
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.white,
-                  ),
-                  label: 'أخبار',
-                ),
-                const BottomNavigationBarItem(
-                  icon: SizedBox.shrink(),
-                  label: '',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(
-                    Icons.sports_esports_rounded,
-                    size: 26,
-                    color: currentIndex == 3
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.white,
-                  ),
-                  label: 'العاب',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(
-                    Icons.timelapse,
-                    size: 24,
-                    color: currentIndex == 4
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.white,
-                  ),
-                  label: 'تقويم',
-                ),
-              ],
-            ),
-          ),
+          label: 'الرئيسية',
         ),
-      ),
+        //الدردشات
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.chat_bubble_outline,
+            size: 24,
+            color: currentIndex == 1
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
+          ),
+          label: 'الدردشات',
+        ),
+        // الاخبار
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.newspaper,
+            size: 24,
+            color: currentIndex == 2
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
+          ),
+          label: 'أخبار',
+        ),
+        // الاعبين
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.sports_esports_rounded,
+            size: 26,
+            color: currentIndex == 3
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
+          ),
+          label: 'العاب',
+        ),
+        //الاصدقاء
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.people_alt_outlined,
+            size: 24,
+            color: currentIndex == 4
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
+          ),
+          label: 'الأصدقاء',
+        ),
+        // التقويم
+        BottomNavigationBarItem(
+          icon: Icon(
+            Icons.timelapse,
+            size: 24,
+            color: currentIndex == 5
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white,
+          ),
+          label: 'تقويم',
+        ),
+      ],
     );
   }
 }

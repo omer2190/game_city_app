@@ -53,6 +53,7 @@ class ChatRoomsView extends StatelessWidget {
 
             return CustomCard(
               padding: const EdgeInsets.all(12),
+              color: Colors.transparent,
               onTap: () async {
                 if (roomId.isEmpty) return;
                 final ok = await controller.joinRoom(roomId);
@@ -70,7 +71,7 @@ class ChatRoomsView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: colorScheme.primary.withOpacity(0.1),
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(

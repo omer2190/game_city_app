@@ -13,8 +13,7 @@ class NewsCategories extends StatelessWidget {
       () => AnimatedSize(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
-        child:
-            controller.showCategories.value && controller.newsTypes.isNotEmpty
+        child: controller.newsTypes.isNotEmpty
             ? Container(
                 height: 50,
                 margin: const EdgeInsets.only(bottom: 8),

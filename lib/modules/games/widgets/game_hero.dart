@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:game_city_app/data/models/game_model.dart';
-import 'package:game_city_app/modules/games/views/game_details_view.dart';
+import 'package:game_city_app/modules/games/utils/game_details_format.dart';
 
 import 'badge.dart';
 

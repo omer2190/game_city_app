@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/values/app_breakpoints.dart';
 import '../../../data/models/game_model.dart';
 import '../../../shared/widgets/game_card.dart';
+import '../../../shared/widgets/section_header.dart';
 
 /// A responsive section with title and game cards.
 /// On mobile/tablet: horizontal scroll.
@@ -11,12 +12,14 @@ class GameSectionRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.games,
+    this.seeAllLabel = 'عرض الكل',
     this.onGameTap,
     this.onSeeAll,
   });
 
   final String title;
   final List<Game> games;
+  final String seeAllLabel;
   final void Function(Game game)? onGameTap;
   final VoidCallback? onSeeAll;
 
@@ -28,45 +31,17 @@ class GameSectionRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section header
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: isDesktop ? 18 : 16,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
-                ),
-              ),
-              if (onSeeAll != null)
-                GestureDetector(
-                  onTap: onSeeAll,
-                  child: Text(
-                    'عرض الكل',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        SectionHeader(title: title, onAction: onSeeAll),
         // Content: grid on desktop, horizontal list on mobile/tablet
         if (isDesktop) _buildGrid(context) else _buildHorizontalList(context),
+        const SizedBox(height: 20),
       ],
     );
   }
 
   Widget _buildHorizontalList(BuildContext context) {
     return SizedBox(
-      height: 175,
+      height: 177,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -76,7 +51,8 @@ class GameSectionRow extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(left: 8),
             child: SizedBox(
-              width: 140,
+              width: 112,
+              height: 177,
               child: GameCard(game: game, onTap: () => onGameTap?.call(game)),
             ),
           );

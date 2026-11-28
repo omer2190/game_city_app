@@ -8,11 +8,36 @@ import '../../../routes/app_routes.dart';
 import '../controllers/game_coming_soon_controller.dart';
 import '../widgets/coming_soon_card.dart';
 
-class GameComingSoon extends StatelessWidget {
-  GameComingSoon({super.key});
-  final GameComingSoonController controller = Get.put(
-    GameComingSoonController(),
-  );
+class GameComingSoon extends StatefulWidget {
+  const GameComingSoon({super.key});
+
+  @override
+  State<GameComingSoon> createState() => _GameComingSoonState();
+}
+
+class _GameComingSoonState extends State<GameComingSoon> {
+  late final GameComingSoonController controller;
+
+  // Whether this page created the controller. A pushed GameComingSoon route
+  // registers its own controller via its binding and must not be closed here.
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = !Get.isRegistered<GameComingSoonController>();
+    controller = Get.put(GameComingSoonController());
+  }
+
+  @override
+  void dispose() {
+    // Close the controller when the page is left so it stops working in the
+    // background; it is re-created when the page is shown again.
+    if (_ownsController) {
+      Get.delete<GameComingSoonController>();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

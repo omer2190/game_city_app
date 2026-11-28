@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/services/app_lifecycle_service.dart';
 import '../../../data/models/message_model.dart';
 import '../../../data/repositories/chat_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -27,6 +28,8 @@ class ChatController extends GetxController {
 
   String? _currentRoomId;
   Timer? _pollTimer;
+  bool _fetchInFlight = false;
+  final Set<String> _markedRead = {};
 
   // ── Auth Token ──────────────────────────────────────────────────────────
 
@@ -58,20 +61,23 @@ class ChatController extends GetxController {
     debugPrint('🟢 ChatController: listening to roomId=$chatRoomId');
     _pollTimer?.cancel();
     _currentRoomId = chatRoomId;
+    _markedRead.clear();
     messages.clear();
     isLoading(true);
 
     // Immediate first fetch
     _fetchMessages();
-    // Then poll every 3 seconds
+    // Then poll every 5 seconds (2s was flooding the Windows task queue)
     _pollTimer = Timer.periodic(
-      const Duration(seconds: 2),
+      const Duration(seconds: 5),
       (_) => _fetchMessages(),
     );
   }
 
   Future<void> _fetchMessages() async {
     if (_currentRoomId == null) return;
+    if (_fetchInFlight || !canPollInBackground()) return;
+    _fetchInFlight = true;
     try {
       final token = await _getIdToken();
       final uri = Uri.parse(
@@ -119,6 +125,8 @@ class ChatController extends GetxController {
     } catch (e) {
       debugPrint('🔴 Chat REST fetch error: $e');
       isLoading(false);
+    } finally {
+      _fetchInFlight = false;
     }
   }
 
@@ -203,22 +211,30 @@ class ChatController extends GetxController {
     final currentUserId = _authController.userModel.value?.id;
     if (currentUserId == null) return;
 
-    for (var message in messages) {
-      if (message.senderId != currentUserId && !message.read) {
-        _getIdToken().then((token) {
-          final uri = Uri.parse(
-            '$_kDbBase/chats/$chatRoomId/messages/${message.id}.json'
-            '${token != null ? '?auth=$token' : ''}',
-          );
-          // Fire-and-forget: mark as read
-          _http.patch(
+    // One batched PATCH instead of one request per message, and never repeat
+    // an id that was already sent (the poller runs every few seconds).
+    final payload = <String, dynamic>{};
+    for (final message in messages) {
+      if (message.senderId == currentUserId || message.read) continue;
+      if (message.id.isEmpty) continue;
+      if (!_markedRead.add(message.id)) continue;
+      payload[message.id] = {'read': true};
+    }
+    if (payload.isEmpty) return;
+
+    _getIdToken().then((token) {
+      final uri = Uri.parse(
+        '$_kDbBase/chats/$chatRoomId/messages.json'
+        '${token != null ? '?auth=$token' : ''}',
+      );
+      _http
+          .patch(
             uri,
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'read': true}),
-          );
-        });
-      }
-    }
+            body: jsonEncode(payload),
+          )
+          .catchError((_) => http.Response('', 500));
+    });
   }
 
   /// Send a message to a group chat room (uses backend REST API, not Firebase directly).

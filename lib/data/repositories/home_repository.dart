@@ -17,4 +17,31 @@ class HomeRepository {
       rethrow;
     }
   }
+
+  /// Paginated list of players sharing at least one `playNow` game with the
+  /// current user — used by the "عرض المزيد" page.
+  Future<PlayersWaitingResponse> getPlayersWaiting({
+    int page = 1,
+    int limit = 12,
+  }) async {
+    final uri = Uri.parse(ApiConstants.playersWaiting).replace(
+      queryParameters: {'page': page.toString(), 'limit': limit.toString()},
+    );
+
+    try {
+      final response = await _apiClient.get(uri.toString());
+      if (response is Map<String, dynamic> && response['success'] == true) {
+        final data = response['data'];
+        if (data is Map) {
+          return PlayersWaitingResponse.fromJson(
+            Map<String, dynamic>.from(data),
+          );
+        }
+      }
+      return PlayersWaitingResponse(page: page, limit: limit);
+    } catch (e) {
+      print('Error fetching players waiting: $e');
+      rethrow;
+    }
+  }
 }

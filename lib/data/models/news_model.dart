@@ -8,6 +8,12 @@ class NewsResponse {
   final int? totalPages;
   final int? limit;
 
+  /// Which feed produced this page (`forYou` / `explore`).
+  final String? feed;
+
+  /// Whether the backend could personalize the feed from the user's games.
+  final bool personalized;
+
   NewsResponse({
     this.news,
     this.newsTypes,
@@ -15,6 +21,8 @@ class NewsResponse {
     this.page,
     this.totalPages,
     this.limit,
+    this.feed,
+    this.personalized = false,
   });
 
   factory NewsResponse.fromJson(Map<String, dynamic> json) {
@@ -31,6 +39,8 @@ class NewsResponse {
       page: json['page'],
       totalPages: json['totalPages'],
       limit: json['limit'],
+      feed: json['feed']?.toString(),
+      personalized: json['personalized'] == true,
     );
   }
 }
@@ -57,6 +67,10 @@ class News {
   final DateTime? updatedAt;
   final int? v;
 
+  /// Why this article showed up in the personalized feed.
+  /// `null` for explore / non-personalized items.
+  final NewsMatch? match;
+
   News({
     this.id,
     this.userId,
@@ -67,6 +81,7 @@ class News {
     this.createdAt,
     this.updatedAt,
     this.v,
+    this.match,
   });
 
   factory News.fromJson(Map<String, dynamic> json) {
@@ -90,6 +105,72 @@ class News {
           ? DateTime.parse(json['updatedAt'])
           : null,
       v: json['__v'],
+      match: json['match'] == null ? null : NewsMatch.fromJson(json['match']),
+    );
+  }
+}
+
+/// Relevance metadata attached to a personalized news article.
+class NewsMatch {
+  const NewsMatch({
+    this.gameIds = const [],
+    this.gameTitles = const [],
+    this.genres = const [],
+    this.score = 0,
+    this.reasonKey,
+  });
+
+  final List<String> gameIds;
+  final List<String> gameTitles;
+  final List<String> genres;
+  final int score;
+
+  /// `play_now` / `wishlist` / `liked` / `completed` / `genre`.
+  final String? reasonKey;
+
+  static const NewsMatch empty = NewsMatch();
+
+  bool get hasContent => gameTitles.isNotEmpty || reasonKey != null;
+
+  String? get primaryGameTitle =>
+      gameTitles.isNotEmpty ? gameTitles.first : null;
+
+  /// Short Arabic label explaining the match.
+  String? get reasonLabel {
+    switch (reasonKey) {
+      case 'play_now':
+        return 'تلعبها الآن';
+      case 'wishlist':
+        return 'في المفضلة';
+      case 'liked':
+        return 'أحببتها';
+      case 'completed':
+        return 'أكملتها';
+      case 'genre':
+        return genres.isNotEmpty ? genres.first : 'اهتماماتك';
+      default:
+        return null;
+    }
+  }
+
+  factory NewsMatch.fromJson(Object? raw) {
+    if (raw is! Map) return empty;
+    final json = Map<String, dynamic>.from(raw);
+
+    List<String> stringList(Object? value) {
+      if (value is! List) return const [];
+      return value
+          .map((e) => e?.toString() ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
+    return NewsMatch(
+      gameIds: stringList(json['gameIds']),
+      gameTitles: stringList(json['gameTitles']),
+      genres: stringList(json['genres']),
+      score: (json['score'] as num?)?.toInt() ?? 0,
+      reasonKey: json['reasonKey']?.toString(),
     );
   }
 }

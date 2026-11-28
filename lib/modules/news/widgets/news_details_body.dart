@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:game_city_app/shared/widgets/widgets.dart';
 import '../../../core/values/app_breakpoints.dart';
 import '../../../data/models/news_model.dart';
 
@@ -28,21 +27,7 @@ class NewsDetailsBody extends StatelessWidget {
             ),
           ),
         ),
-        // تاريخ النشر
-        if (news.updatedAt != null)
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPad,
-              vertical: 8,
-            ),
-            child: Text(
-              'اخر تحديث: ${news.updatedAt!.toLocal().toString().split(' ')[0]}',
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                fontSize: isDesktop ? 13 : 12,
-              ),
-            ),
-          ),
+
         SizedBox(height: isDesktop ? 20 : 16),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontalPad),
@@ -57,33 +42,50 @@ class NewsDetailsBody extends StatelessWidget {
         ),
         SizedBox(height: isDesktop ? 48 : 40),
         // معلومات الكاتب
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-          child: Text(
-            'الكاتب',
-            style: TextStyle(
-              color: colorScheme.onSurface,
-              fontSize: isDesktop ? 15 : 14,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        SizedBox(height: isDesktop ? 14 : 12),
+        // Padding(
+        //   padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+        //   child: Text(
+        //     'الكاتب',
+        //     style: TextStyle(
+        //       color: colorScheme.onSurface,
+        //       fontSize: isDesktop ? 15 : 14,
+        //       fontWeight: FontWeight.bold,
+        //     ),
+        //   ),
+        // ),
+        // SizedBox(height: isDesktop ? 14 : 12),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontalPad),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SafeCachedAvatar(
-                user: news.userId!,
-                radius: isDesktop ? 22 : 20,
-                backgroundColor: colorScheme.primary.withOpacity(0.1),
-              ),
-              const SizedBox(width: 12),
+              // SafeCachedAvatar(
+              //   user: news.userId!,
+              //   radius: isDesktop ? 22 : 20,
+              //   backgroundColor: colorScheme.primary.withOpacity(0.1),
+              // ),
+              // تاريخ النشر
+              if (news.updatedAt != null)
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPad,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    news.updatedAt!.toLocal().toString().split(' ')[0],
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: isDesktop ? 13 : 12,
+                    ),
+                  ),
+                ),
+              // const SizedBox(width: 12),
               Text(
                 "${news.userId?.firstName ?? 'كاتب'} ${news.userId?.lastName ?? ''}",
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: isDesktop ? 15 : 14,
+                  // fontWeight: FontWeight.bold,
+                  fontSize: isDesktop ? 13 : 12,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

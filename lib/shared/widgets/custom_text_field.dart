@@ -73,7 +73,7 @@ class CustomTextField extends StatelessWidget {
           inputFormatters: inputFormatters,
           textDirection: textDirection,
           focusNode: focusNode,
-          style: TextStyle(color: (colorScheme.onSecondary), fontSize: 14),
+          style: TextStyle(color: (Colors.white), fontSize: 14),
           decoration: InputDecoration(
             hintText: label ?? hint,
             hintStyle: TextStyle(

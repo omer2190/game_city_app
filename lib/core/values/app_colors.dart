@@ -32,8 +32,18 @@ class AppColors {
     140,
     1,
   ); // Slightly lighter than background dark
+  static const Color surfaceDark2 = Color.fromRGBO(36, 17, 62, 1);
 
   // Functional
   static const Color error = Color(0xFFD32F2F);
   static const Color success = Color(0xFF388E3C);
+
+  // --- Game Details (reference design) ---
+  static const Color detailsPurple = Color(0xFF7B3FB6);
+  static const Color detailsPurpleDark = Color(0xFF5B2B8C);
+  static const Color detailsSurface = Color(0xFF2B1548);
+  static const Color detailsMuted = Color(0xFFB9A7D9);
+  static const Color detailsGreen = Color(0xFF2F9E4F);
+  static const Color detailsRed = Color(0xFFC62828);
+  static const Color detailsYellow = Color(0xFFF0C945);
 }

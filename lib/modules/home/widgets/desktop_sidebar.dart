@@ -43,9 +43,10 @@ class DesktopSidebar extends StatelessWidget {
 
   static const List<_SidebarTab> _tabs = [
     _SidebarTab(icon: Icons.home_rounded, label: 'الرئيسية'),
+    _SidebarTab(icon: Icons.chat_bubble_outline_rounded, label: 'الدردشات'),
     _SidebarTab(icon: Icons.newspaper_rounded, label: 'أخبار'),
-    _SidebarTab(icon: Icons.saved_search_rounded, label: 'بحث'),
     _SidebarTab(icon: Icons.sports_esports_rounded, label: 'ألعاب'),
+    _SidebarTab(icon: Icons.people_alt_outlined, label: 'الأصدقاء'),
     _SidebarTab(icon: Icons.timelapse_rounded, label: 'تقويم'),
     _SidebarTab(icon: Icons.notifications_rounded, label: 'الإشعارات'),
     _SidebarTab(icon: Icons.favorite_rounded, label: 'قائمة الأمنيات'),
@@ -166,7 +167,7 @@ class DesktopSidebar extends StatelessWidget {
                     final user = authController.userModel.value;
 
                     return SafeCachedAvatar(
-                      user: user!,
+                      user: user,
                       radius: 20,
                       backgroundColor: colorScheme.primary,
                     );
@@ -192,7 +193,7 @@ class DesktopSidebar extends StatelessWidget {
                   Obx(() {
                     final user = authController.userModel.value;
                     return SafeCachedAvatar(
-                      user: user!,
+                      user: user,
                       radius: 20,
                       backgroundColor: colorScheme.primary,
                     );

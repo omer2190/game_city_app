@@ -24,72 +24,62 @@ AppBar myAppBar(BuildContext context) {
 
   return AppBar(
     elevation: 0,
-    toolbarHeight: 0,
-    bottom: PreferredSize(
-      preferredSize: Size.fromHeight(isDesktop ? 80 : 70),
-      child: Column(
+    // toolbarHeight: 100,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
+    title: Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 32 : 0,
+        vertical: isDesktop ? 12 : 33,
+      ),
+      child: Row(
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop ? 32 : 24,
-              vertical: isDesktop ? 12 : 8,
-            ),
-            child: Row(
+          GestureDetector(
+            onTap: () {
+              if (Get.width > AppBreakpoints.mobileBreakpoint) {
+                Get.dialog(ProfileView());
+              } else {
+                Get.toNamed('/profile');
+              }
+            },
+            child: Obx(() {
+              final user = authController.userModel.value;
+              return SafeCachedAvatar(
+                user: user,
+                radius: isDesktop ? 26 : 15,
+                // Always show the level frame here, even at this size.
+                minFrameRadius: 0,
+                // backgroundColor: theme.colorScheme.primary,
+              );
+            }),
+          ),
+          const SizedBox(width: 12),
+          Obx(() {
+            final name =
+                '${authController.userModel.value!.firstName!} ${authController.userModel.value!.lastName ?? ''}';
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (Get.width < 600) ...[
-                  GestureDetector(
-                    onTap: () {
-                      if (Get.width > AppBreakpoints.mobileBreakpoint) {
-                        Get.dialog(
-                          ProfileView(
-                            // userId: authController.userModel.value?.id ?? '',
-                            // heroTag:
-                            //     'avatar_${authController.userModel.value?.id}',
-                          ),
-                        );
-                      } else {
-                        Get.toNamed('/profile');
-                      }
-                    },
-                    child: Obx(() {
-                      final user = authController.userModel.value;
-                      return SafeCachedAvatar(
-                        user: user!,
-                        radius: isDesktop ? 24 : 20,
-                        backgroundColor: theme.colorScheme.primary,
-                      );
-                    }),
+                Text(
+                  name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: fontSize,
                   ),
-                  const SizedBox(width: 12),
-                  Obx(() {
-                    final hour = DateTime.now().hour;
-                    final greeting = (hour >= 5 && hour < 12)
-                        ? 'صباح الخير'
-                        : 'مساء الخير';
-                    final name =
-                        authController.userModel.value?.firstName ?? 'ضيف';
-                    return Text(
-                      '$greeting يا $name',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: fontSize,
-                      ),
-                    );
-                  }),
-                ],
-                const Spacer(),
-                _NotificationIconButton(controller: notificationsController),
-                IconButton(
-                  onPressed: () {
-                    Get.toNamed('/messages');
-                  },
-                  icon: Icon(Icons.message_outlined),
+                ),
+                Text(
+                  authController.userModel.value?.userName ?? '',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: fontSize - 2,
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
                 ),
               ],
-            ),
-          ),
+            );
+          }),
         ],
       ),
     ),
+    actions: [_NotificationIconButton(controller: notificationsController)],
   );
 }
 
@@ -128,7 +118,7 @@ class _NotificationIconButtonState extends State<_NotificationIconButton> {
             () => widget.controller.unreadCount > 0
                 ? Positioned(
                     right: 0,
-                    top: -4,
+                    top: -0,
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
@@ -138,15 +128,6 @@ class _NotificationIconButtonState extends State<_NotificationIconButton> {
                       constraints: const BoxConstraints(
                         minWidth: 10,
                         minHeight: 10,
-                      ),
-                      child: Text(
-                        '${widget.controller.unreadCount}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
                       ),
                     ),
                   )

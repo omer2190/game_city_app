@@ -26,6 +26,34 @@ class NewsRepository {
     throw Exception('Invalid response format');
   }
 
+  /// Personalized news feed.
+  ///
+  /// [feed] is `forYou` (articles about the user's games) or `explore`
+  /// (everything else, newest first).
+  Future<NewsResponse> getNewsFeed({
+    required String feed,
+    int page = 1,
+    int limit = 20,
+    String? newsType,
+    String? search,
+  }) async {
+    final uri = Uri.parse(ApiConstants.newsFeed).replace(
+      queryParameters: {
+        'feed': feed,
+        'page': '$page',
+        'limit': '$limit',
+        if (newsType != null && newsType.isNotEmpty) 'newsType': newsType,
+        if (search != null && search.isNotEmpty) 'search': search,
+      },
+    );
+
+    final response = await _apiClient.get(uri.toString());
+    if (response is Map<String, dynamic>) {
+      return NewsResponse.fromJson(response);
+    }
+    throw Exception('Invalid response format');
+  }
+
   Future<News> getNewsById(String newsId) async {
     final response = await _apiClient.get('${ApiConstants.news}$newsId');
     if (response is Map<String, dynamic>) {

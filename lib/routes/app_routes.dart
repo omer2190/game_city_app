@@ -14,10 +14,13 @@ class AppRoutes {
   static const String newsDetails = '/news-details';
   static const String game = '/game';
   static const String gameDetails = '/game-details';
+  static const String gamesList = '/games-list';
   static const String settings = '/settings';
   static const String gameComingSoon = '/game-coming-soon';
   static const String onlineSearch = '/online-search';
   static const String notifications = '/notifications';
   static const String wishlist = '/wishlist';
+  static const String myGames = '/my-games';
+  static const String playersWaiting = '/players-waiting';
   static const String blockedUsers = '/blocked-users';
 }

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/services/app_lifecycle_service.dart';
 import '../../../data/repositories/chat_repository.dart';
 
 const _kDbBase =
@@ -19,7 +20,9 @@ class RoomsController extends GetxController {
   var isLoading = false.obs;
   var lastMessages = <String, Map<String, dynamic>>{}.obs;
 
-  final Map<String, Timer> _roomTimers = {};
+  final Set<String> _activeRoomIds = {};
+  Timer? _pollTimer;
+  bool _pollInFlight = false;
   bool _sortScheduled = false;
 
   @override
@@ -65,100 +68,108 @@ class RoomsController extends GetxController {
   }
 
   void _setupRoomListeners() {
-    final activeRoomIds = rooms
-        .map((r) => (r['_id'] ?? r['id'])?.toString() ?? '')
-        .where((id) => id.isNotEmpty)
-        .toSet();
+    _activeRoomIds
+      ..clear()
+      ..addAll(
+        rooms
+            .map((r) => (r['_id'] ?? r['id'])?.toString() ?? '')
+            .where((id) => id.isNotEmpty),
+      );
 
-    _roomTimers.keys.toList().forEach((roomId) {
-      if (!activeRoomIds.contains(roomId)) {
-        _roomTimers[roomId]?.cancel();
-        _roomTimers.remove(roomId);
-      }
-    });
+    lastMessages.removeWhere((roomId, _) => !_activeRoomIds.contains(roomId));
 
-    for (var room in rooms) {
-      final roomId = (room['_id'] ?? room['id'])?.toString() ?? '';
-      if (roomId.isNotEmpty && !_roomTimers.containsKey(roomId)) {
-        _pollRoom(roomId);
+    _pollTimer?.cancel();
+    _pollTimer = null;
+
+    if (_activeRoomIds.isEmpty) return;
+
+    _pollAllRooms();
+    // A single poller for every room (was one timer per room).
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _pollAllRooms(),
+    );
+  }
+
+  Future<void> _pollAllRooms() async {
+    // Skip while the window is hidden/destroyed so the platform-thread queue
+    // never fills with tasks that can no longer be posted.
+    if (_pollInFlight || !canPollInBackground()) return;
+
+    _pollInFlight = true;
+    try {
+      for (final roomId in _activeRoomIds.toList()) {
+        if (!canPollInBackground()) break;
+        await _fetchRoomPreview(roomId);
       }
+      lastMessages.refresh();
+      _sortRoomsInternal();
+    } finally {
+      _pollInFlight = false;
     }
   }
 
-  void _pollRoom(String roomId) {
-    Future<void> fetch() async {
-      try {
-        debugPrint('🔵 Rooms: polling room $roomId');
-        final token = await _getIdToken();
-        final uri = Uri.parse(
-          '$_kDbBase/chats/group_$roomId/messages.json'
-          '${token != null ? '?auth=$token' : ''}',
-        );
-        final res = await _http.get(uri);
-        debugPrint('🔵 Rooms: room $roomId status=${res.statusCode}');
-        if (res.statusCode != 200) return;
+  Future<void> _fetchRoomPreview(String roomId) async {
+    try {
+      debugPrint('🔵 Rooms: polling room $roomId');
+      final token = await _getIdToken();
+      final uri = Uri.parse(
+        '$_kDbBase/chats/group_$roomId/messages.json'
+        '${token != null ? '?auth=$token' : ''}',
+      );
+      final res = await _http.get(uri);
+      debugPrint('🔵 Rooms: room $roomId status=${res.statusCode}');
+      if (res.statusCode != 200) return;
 
-        final dynamic body = jsonDecode(res.body);
-        if (body == null || body is! Map) return;
+      final dynamic body = jsonDecode(res.body);
+      if (body == null || body is! Map) return;
 
-        final data = body as Map<String, dynamic>;
-        if (data.isNotEmpty) {
-          final entries = data.entries.toList();
-          entries.sort((a, b) {
-            final va = a.value is Map ? a.value as Map : <dynamic, dynamic>{};
-            final vb = b.value is Map ? b.value as Map : <dynamic, dynamic>{};
-            final ta =
-                int.tryParse(
-                  (va['createdAt'] ?? va['timestamp'] ?? '0').toString(),
-                ) ??
-                0;
-            final tb =
-                int.tryParse(
-                  (vb['createdAt'] ?? vb['timestamp'] ?? '0').toString(),
-                ) ??
-                0;
-            return ta.compareTo(tb);
-          });
-          final lastMsgMap = Map<String, dynamic>.from(
-            entries.last.value as Map,
-          );
-          final String content =
-              (lastMsgMap['text'] ?? lastMsgMap['content'])?.toString() ?? '';
-          final String senderId = lastMsgMap['senderId']?.toString() ?? '';
-          final String senderName = lastMsgMap['name']?.toString() ?? 'Unknown';
-          final int timestamp = lastMsgMap['createdAt'] is int
-              ? lastMsgMap['createdAt']
-              : (lastMsgMap['timestamp'] is int
-                    ? lastMsgMap['timestamp']
-                    : int.tryParse(
-                            (lastMsgMap['createdAt'] ??
-                                    lastMsgMap['timestamp'] ??
-                                    '0')
-                                .toString(),
-                          ) ??
-                          0);
+      final data = body as Map<String, dynamic>;
+      if (data.isNotEmpty) {
+        final entries = data.entries.toList();
+        entries.sort((a, b) {
+          final va = a.value is Map ? a.value as Map : <dynamic, dynamic>{};
+          final vb = b.value is Map ? b.value as Map : <dynamic, dynamic>{};
+          final ta =
+              int.tryParse(
+                (va['createdAt'] ?? va['timestamp'] ?? '0').toString(),
+              ) ??
+              0;
+          final tb =
+              int.tryParse(
+                (vb['createdAt'] ?? vb['timestamp'] ?? '0').toString(),
+              ) ??
+              0;
+          return ta.compareTo(tb);
+        });
+        final lastMsgMap = Map<String, dynamic>.from(entries.last.value as Map);
+        final String content =
+            (lastMsgMap['text'] ?? lastMsgMap['content'])?.toString() ?? '';
+        final String senderId = lastMsgMap['senderId']?.toString() ?? '';
+        final String senderName = lastMsgMap['name']?.toString() ?? 'Unknown';
+        final int timestamp = lastMsgMap['createdAt'] is int
+            ? lastMsgMap['createdAt']
+            : (lastMsgMap['timestamp'] is int
+                  ? lastMsgMap['timestamp']
+                  : int.tryParse(
+                          (lastMsgMap['createdAt'] ??
+                                  lastMsgMap['timestamp'] ??
+                                  '0')
+                              .toString(),
+                        ) ??
+                        0);
 
-          lastMessages[roomId] = {
-            'text': content,
-            'senderId': senderId,
-            'senderName': senderName,
-            'timestamp': timestamp,
-            'read': lastMsgMap['read'] == true,
-          };
-          lastMessages.refresh();
-          debugPrint('🟢 Rooms: room $roomId lastMsg="$content"');
-          _sortRoomsInternal();
-        }
-      } catch (e) {
-        debugPrint('Error polling room $roomId: $e');
+        lastMessages[roomId] = {
+          'text': content,
+          'senderId': senderId,
+          'senderName': senderName,
+          'timestamp': timestamp,
+          'read': lastMsgMap['read'] == true,
+        };
       }
+    } catch (e) {
+      debugPrint('Error polling room $roomId: $e');
     }
-
-    fetch();
-    _roomTimers[roomId] = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => fetch(),
-    );
   }
 
   void _sortRoomsInternal() {
@@ -208,9 +219,9 @@ class RoomsController extends GetxController {
 
   @override
   void onClose() {
-    for (var t in _roomTimers.values) {
-      t.cancel();
-    }
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _activeRoomIds.clear();
     _http.close();
     super.onClose();
   }

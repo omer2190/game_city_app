@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_city_app/modules/auth/controllers/auth_controller.dart';
+import 'package:game_city_app/modules/profile/controllers/profile_controller.dart';
 import 'package:game_city_app/modules/profile/controllers/user_play_now_controller.dart';
 import 'package:game_city_app/modules/profile/views/desktop/desktop_scaffold.dart';
 import 'package:game_city_app/modules/wishlist/controllers/wishlist_controller.dart';
@@ -17,6 +18,9 @@ class OwnerDesktopShell extends StatelessWidget {
     final AuthController auth = Get.put(AuthController());
     Get.put(UserPlayNowController());
     Get.put(WishlistController());
+    if (!Get.isRegistered<ProfileController>(tag: 'owner')) {
+      Get.put(ProfileController(userId: 'me', isOwner: true), tag: 'owner');
+    }
     final cs = Theme.of(context).colorScheme;
 
     return DesktopScaffold(

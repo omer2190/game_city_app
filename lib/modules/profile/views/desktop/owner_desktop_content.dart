@@ -1,106 +1,138 @@
 import 'package:flutter/material.dart';
-import 'package:game_city_app/data/models/user_model.dart';
-import 'package:game_city_app/modules/auth/controllers/auth_controller.dart';
-import 'package:game_city_app/modules/profile/views/wishlist_preview.dart';
-import 'package:game_city_app/modules/profile/widgets/desktop_banner.dart';
-import 'package:game_city_app/modules/profile/widgets/general_info_grid.dart';
-import 'package:game_city_app/modules/profile/widgets/personal_info_card.dart';
-import 'package:game_city_app/modules/profile/widgets/profile_play_now_section.dart';
-import 'package:game_city_app/modules/profile/widgets/social_media_list_card.dart';
-import 'package:game_city_app/modules/profile/widgets/support_friend_invite_card.dart';
-import 'package:game_city_app/modules/profile/widgets/team_list_card.dart';
-import 'package:game_city_app/routes/app_routes.dart';
-import 'package:game_city_app/shared/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import 'desktop_section.dart';
+import 'package:game_city_app/core/values/api_constants.dart';
+import 'package:game_city_app/core/values/level_assets.dart';
+import 'package:game_city_app/data/models/user_model.dart';
+import 'package:game_city_app/modules/auth/controllers/auth_controller.dart';
+import 'package:game_city_app/modules/profile/controllers/profile_controller.dart';
+import 'package:game_city_app/modules/profile/widgets/accounts/my_accounts_section.dart';
+import 'package:game_city_app/modules/profile/widgets/desktop_banner.dart';
+import 'package:game_city_app/modules/profile/widgets/edit_profile_bottom_sheet.dart';
+import 'package:game_city_app/modules/profile/widgets/favorites/favorites_section.dart';
+import 'package:game_city_app/modules/profile/widgets/hero/profile_hero_actions.dart';
+import 'package:game_city_app/modules/profile/widgets/last_interaction_section.dart';
+import 'package:game_city_app/modules/profile/widgets/profile_image_pickers.dart';
+import 'package:game_city_app/modules/profile/widgets/profile_more_sheet.dart';
+import 'package:game_city_app/routes/app_routes.dart';
+import 'package:game_city_app/shared/widgets/widgets.dart';
+
 import 'desktop_two_columns.dart';
 
+/// Owner profile body for the desktop dialog.
 class OwnerDesktopContent extends StatelessWidget {
   const OwnerDesktopContent({super.key});
 
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
+    final profile = Get.find<ProfileController>(tag: 'owner');
+    final cs = Theme.of(context).colorScheme;
 
     return Obx(() {
-      final user = auth.user;
-      final isLoading = auth.isLoading.value;
-      final playNowRaw = auth.userModel.value?.playNow ?? [];
-      final whoInvitedMe = auth.whoInvitedMe.value;
-      final hasJoined = whoInvitedMe != null;
-      final joinedCode = whoInvitedMe?.code;
-      final friendName = whoInvitedMe?.inviter != null
-          ? '${whoInvitedMe!.inviter!.firstName ?? ''} ${whoInvitedMe.inviter!.lastName ?? ''}'
-                .trim()
-          : '';
-      final teamCount = auth.myTeam.length;
-      final userInfoList = user['generalInfo'] as List? ?? [];
-      final userFilled = {
-        for (var info in userInfoList) info['typeId']?.toString() ?? '': info,
-      };
-      final filledTypeIds = userFilled.keys.toSet();
-      final generalInfoItems = <dynamic>[];
-      for (var item in userInfoList) {
-        generalInfoItems.add({'isFilled': true, 'data': item});
-      }
-      for (var type in auth.generalInfoTypes) {
-        if (!filledTypeIds.contains(type['_id']?.toString())) {
-          generalInfoItems.add({'isFilled': false, 'data': type});
-        }
-      }
-      final userSocialMedia =
-          (user['socialMedia'] as List<SocialMediaService>?) ?? [];
-      final userIds = userSocialMedia
-          .map((e) => e.key ?? e.name ?? '')
-          .where((id) => id.isNotEmpty)
-          .toSet();
-      final notAddedServices = auth.socialMediaServices
-          .where((s) => !userIds.contains(s.key ?? s.name))
-          .toList();
+      final userModel = auth.userModel.value;
+      final stats = profile.stats.value;
+      final interaction = profile.lastInteraction.value;
+      final socialMedia =
+          userModel?.socialMedia ?? const <SocialMediaService>[];
+      final level = userModel == null
+          ? stats?.level
+          : LevelAssets.levelOf(userModel) ?? stats?.level;
 
-      final coverUrl =
-          (user['userProfile'] as Map<String, dynamic>?)?['bgProfile'] is List
-          ? (((user['userProfile'] as Map<String, dynamic>)['bgProfile']
-                        as List)
-                    .isNotEmpty
-                ? ((user['userProfile'] as Map<String, dynamic>)['bgProfile']
-                          as List)
-                      .first
-                      ?.toString()
-                : null)
-          : null;
+      if (!profile.isLoaded && userModel != null) {
+        Future.microtask(() => profile.load(user: userModel));
+      }
 
       return Column(
         children: [
           DesktopBanner(
-            coverUrl: coverUrl,
-            avatarUrl: (user['userImage'] as List?)?.isNotEmpty == true
-                ? (user['userImage'] as List).first
-                : null,
-            name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
-            username: '@${user['userName'] ?? ''}',
-            heroTag: 'profile_avatar',
-            isLoading: isLoading,
-            isOwner: true,
-            authController: auth,
+            coverUrl: _coverUrl(userModel),
+            avatar: _buildAvatar(context, userModel, auth),
+            name: '${userModel?.firstName ?? ''} ${userModel?.lastName ?? ''}'
+                .trim(),
+            userName: userModel?.userName ?? '',
+            bio: userModel?.userProfile?.bio,
+            isVerified: userModel?.isVerified == true,
+            level: level,
+            rankLabel: stats?.levelName ?? userModel?.levelName,
+            stats: stats,
+            friendsCount: stats?.friendsCount,
+            onFriendsTap: () => Get.toNamed('/messages'),
+            quickActions: [
+              ProfileGlassIconButton(
+                icon: Icons.mic_none_rounded,
+                tooltip: 'البحث عن لاعبين',
+                onTap: () => Get.toNamed(AppRoutes.onlineSearch),
+              ),
+              ProfileGlassIconButton(
+                icon: Icons.chat_bubble_outline_rounded,
+                tooltip: 'المحادثات',
+                onTap: () => Get.toNamed('/messages'),
+              ),
+            ],
+            actions: ProfileHeroActionRow(
+              start: [
+                ProfileGlassIconButton(
+                  icon: Icons.bolt_rounded,
+                  tooltip: 'الإشعارات',
+                  color: cs.primary,
+                  onTap: () => Get.toNamed(AppRoutes.notifications),
+                ),
+              ],
+              end: [
+                ProfileGlassIconButton(
+                  icon: Icons.settings_rounded,
+                  tooltip: 'الإعدادات',
+                  onTap: () => Get.toNamed(AppRoutes.settings),
+                ),
+                ProfileGlassIconButton(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'تعديل الملف الشخصي',
+                  onTap: () =>
+                      showEditProfileBottomSheet(context, auth.user, auth),
+                ),
+                ProfileGlassIconButton(
+                  icon: Icons.add_a_photo_rounded,
+                  tooltip: 'تغيير صورة الغلاف',
+                  onTap: () => showProfileCoverSourcePicker(context, auth),
+                ),
+                ProfileGlassIconButton(
+                  icon: Icons.ios_share_rounded,
+                  tooltip: 'نسخ رابط الملف',
+                  onTap: () => _copyProfileLink(userModel),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: DesktopTwoColumns(
-              left: _buildOwnerLeftColumn(
-                context,
-                user,
-                auth,
-                hasJoined,
-                joinedCode,
-                friendName,
-                teamCount,
-                userSocialMedia,
-                notAddedServices,
-                generalInfoItems,
-                playNowRaw,
+              left: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FavoritesSection(
+                    favorites: profile.favorites,
+                    isLoading: profile.isLoadingFavorites.value,
+                    onEdit: () => Get.toNamed(AppRoutes.wishlist),
+                    onViewAll: () => Get.toNamed(AppRoutes.wishlist),
+                  ),
+                  if (LastInteractionSection.hasData(interaction)) ...[
+                    const SizedBox(height: 18),
+                    LastInteractionSection(interaction: interaction),
+                  ],
+                ],
               ),
-              right: _buildOwnerRightColumn(context, auth, playNowRaw),
+              right: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MyAccountsSection(
+                    accounts: socialMedia,
+                    onEdit: () => showProfileMoreSheet(context, isOwner: true),
+                  ),
+                  const SizedBox(height: 18),
+                  _buildMoreCard(context, auth),
+                ],
+              ),
             ),
           ),
         ],
@@ -108,184 +140,129 @@ class OwnerDesktopContent extends StatelessWidget {
     });
   }
 
-  // ── Owner desktop column builders ──────────────────────────────────────────
+  // ── Helpers ──────────────────────────────────────────────────────────────
 
-  Widget _buildOwnerLeftColumn(
-    BuildContext context,
-    Map<String, dynamic> user,
-    AuthController auth,
-    bool hasJoined,
-    String? joinedCode,
-    String friendName,
-    int teamCount,
-    List<SocialMediaService> userSocialMedia,
-    List<SocialMediaService> notAddedServices,
-    List<dynamic> generalInfoItems,
-    List<dynamic> playNowRaw,
-  ) {
-    return Column(
-      children: [
-        DesktopSection(
-          title: 'المعلومات الشخصية',
-          child: PersonalInfoCard(user: user),
-        ),
-        const SizedBox(height: 16),
-        DesktopSection(
-          title: 'الدعوات',
-          child: SupportFriendInviteCard(
-            hasJoined: hasJoined,
-            joinedCode: joinedCode,
-            friendName: friendName,
-            teamCount: teamCount,
-            isJoining: auth.isJoiningTeam.value,
-            isTeamLoading: auth.isTeamLoading.value,
-            onJoin: (code) => auth.joinWithInviteCode(code),
-            onViewTeam: () => _showDesktopTeamSheet(context, auth),
-          ),
-        ),
-        const SizedBox(height: 16),
-        DesktopSection(
-          title: 'حسابات التواصل الاجتماعي',
-          child: SocialMediaListCard(
-            socialMedia: userSocialMedia,
-            availableServices: notAddedServices,
-          ),
-        ),
-        const SizedBox(height: 16),
-        DesktopSection(
-          title: 'معلومات عامة',
-          child: GeneralInfoGrid(
-            authController: auth,
-            allItems: generalInfoItems,
-          ),
-        ),
-        const SizedBox(height: 16),
-        CustomButton(
-          text: 'المحظورين',
-          type: ButtonType.outline,
-          icon: const Icon(Icons.block_rounded),
-          onPressed: () => Get.toNamed(AppRoutes.blockedUsers),
-          width: double.infinity,
-          height: 42,
-        ),
-        const SizedBox(height: 10),
-        CustomButton(
-          text: 'الإعدادات',
-          type: ButtonType.outline,
-          icon: const Icon(Icons.settings_rounded),
-          onPressed: () => Get.toNamed(AppRoutes.settings),
-          width: double.infinity,
-          height: 42,
-        ),
-      ],
-    );
+  String? _coverUrl(UserModel? userModel) {
+    final images = userModel?.userProfile?.bgProfile;
+    if (images == null || images.isEmpty) return null;
+    return images.first;
   }
 
-  Widget _buildOwnerRightColumn(
+  Widget _buildAvatar(
     BuildContext context,
+    UserModel? userModel,
     AuthController auth,
-    List<dynamic> playNowRaw,
   ) {
-    return Column(
-      children: [
-        DesktopSection(
-          title: 'يلعب الآن',
-          child: ProfilePlayNowSection(playNow: playNowRaw),
-        ),
-        const SizedBox(height: 16),
-        DesktopSection(title: 'قائمة الأمنيات', child: WishlistPreview()),
-      ],
-    );
-  }
-
-  void _showDesktopTeamSheet(BuildContext context, AuthController auth) {
     final cs = Theme.of(context).colorScheme;
-    Get.bottomSheet(
-      Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.5,
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        SafeCachedAvatar(
+          user: userModel,
+          radius: 42,
+          backgroundColor: cs.primary.withOpacity(0.25),
         ),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        PositionedDirectional(
+          bottom: 0,
+          end: 0,
+          child: GestureDetector(
+            onTap: () => showProfileImageSourcePicker(context, auth),
+            child: Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: cs.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: cs.secondary, width: 2),
+              ),
+              child: Icon(
+                Icons.camera_enhance_rounded,
+                size: 13,
+                color: cs.onPrimary,
+              ),
+            ),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      ],
+    );
+  }
+
+  Widget _buildMoreCard(BuildContext context, AuthController auth) {
+    return CustomCard(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      child: Column(
+        children: [
+          _moreTile(
+            context,
+            icon: Icons.widgets_rounded,
+            label: 'كل المعلومات',
+            onTap: () => showProfileMoreSheet(context, isOwner: true),
+          ),
+          _moreTile(
+            context,
+            icon: Icons.block_rounded,
+            label: 'المحظورين',
+            onTap: () => Get.toNamed(AppRoutes.blockedUsers),
+          ),
+          _moreTile(
+            context,
+            icon: Icons.settings_rounded,
+            label: 'الإعدادات',
+            onTap: () => Get.toNamed(AppRoutes.settings),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _moreTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 4),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: cs.onSurfaceVariant.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(2),
+            Icon(icon, size: 18, color: cs.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: cs.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                children: [
-                  Icon(Icons.group_rounded, color: cs.primary, size: 24),
-                  const SizedBox(width: 10),
-                  Text(
-                    'فريقي',
-                    style: TextStyle(
-                      color: cs.primary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(Icons.close, color: cs.onSurfaceVariant),
-                    onPressed: () => Get.back(),
-                  ),
-                ],
-              ),
+            Icon(
+              Icons.chevron_left_rounded,
+              size: 18,
+              color: cs.onSurfaceVariant.withOpacity(0.5),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Obx(() {
-                  final team = auth.myTeam;
-                  if (auth.isTeamLoading.value) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (team.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(40),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.group_off_rounded,
-                              size: 56,
-                              color: cs.onSurfaceVariant.withOpacity(0.4),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'لا يوجد أعضاء في فريقك بعد',
-                              style: TextStyle(
-                                color: cs.onSurfaceVariant,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  return TeamListCard(team: team, isLoading: false);
-                }),
-              ),
-            ),
-            const SizedBox(height: 16),
           ],
         ),
       ),
-      isScrollControlled: true,
+    );
+  }
+
+  Future<void> _copyProfileLink(UserModel? userModel) async {
+    final link = '${ApiConstants.baseUrl}/profile/${userModel?.id ?? ''}';
+    await Clipboard.setData(ClipboardData(text: link));
+    Get.snackbar(
+      'تم النسخ',
+      'تم نسخ رابط الملف الشخصي',
+      backgroundColor: Colors.green.withOpacity(0.1),
+      colorText: Colors.white,
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(12),
     );
   }
 }

@@ -29,6 +29,14 @@ class Game {
   final String? trailerUrl; // rawg trailer
   final double? internalRating; // average user rating (1.0-5.0)
   final int? internalRatingCount; // total number of user ratings
+
+  /// Membership state of this game for the signed-in user.
+  ///
+  /// Comes from the backend whenever a token is sent (`userState`), and is
+  /// `null` for anonymous users. Use [isInPlayNow] / [isInWishlist] /
+  /// [isLiked] / [isCompleted] instead of reading it directly.
+  final GameUserState? userState;
+
   final String? createdAt;
   final String? updatedAt;
 
@@ -63,6 +71,7 @@ class Game {
     this.trailerUrl,
     this.internalRating,
     this.internalRatingCount,
+    this.userState,
     this.createdAt,
     this.updatedAt,
   });
@@ -123,6 +132,51 @@ class Game {
       deal != null ||
       priceInfo != null ||
       (worth != null && worth!.isNotEmpty);
+
+  // --- User membership helpers ---------------------------------------------
+  bool get isInPlayNow => userState?.inPlayNow == true;
+  bool get isInWishlist => userState?.inWishlist == true;
+  bool get isLiked => userState?.liked == true;
+  bool get isCompleted => userState?.completed == true;
+
+  /// Returns a copy with a new membership state (used for optimistic updates).
+  Game copyWithUserState(GameUserState? state) {
+    return Game(
+      id: id,
+      title: title,
+      slug: slug,
+      description: description,
+      url: url,
+      image: image,
+      screenshots: screenshots,
+      externalIds: externalIds,
+      released: released,
+      status: status,
+      rating: rating,
+      metacritic: metacritic,
+      platforms: platforms,
+      genres: genres,
+      developer: developer,
+      publisher: publisher,
+      store: store,
+      sourceTypes: sourceTypes,
+      deal: deal,
+      priceInfo: priceInfo,
+      isFree: isFree,
+      freeType: freeType,
+      instructions: instructions,
+      worth: worth,
+      notified: notified,
+      meta: meta,
+      rawg: rawg,
+      trailerUrl: trailerUrl,
+      internalRating: internalRating,
+      internalRatingCount: internalRatingCount,
+      userState: state,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
 
   // --- RAWG helpers --------------------------------------------------------
   List<dynamic>? get rawgRequirements => rawg?['requirements'];
@@ -185,6 +239,7 @@ class Game {
       trailerUrl: json['trailerUrl'],
       internalRating: json['internalRating']?.toDouble(),
       internalRatingCount: json['internalRatingCount'],
+      userState: GameUserState.fromJson(json['userState']),
       createdAt: json['createdAt'],
       updatedAt: json['updatedAt'],
     );
@@ -223,6 +278,7 @@ class Game {
       'trailerUrl': trailerUrl,
       'internalRating': internalRating,
       'internalRatingCount': internalRatingCount,
+      'userState': userState?.toJson(),
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -420,4 +476,67 @@ class GameDeal {
       'worth': worth,
     };
   }
+}
+
+/// Membership flags of one game for the signed-in user.
+///
+/// Mirrors `userState` from the backend:
+/// - [inPlayNow]  · the game is in the "العب الآن" library
+/// - [inWishlist] · the game is in the wishlist (المفضلة)
+/// - [liked]      · the user pressed "أحببت"
+/// - [completed]  · the user pressed "مكتملة"
+class GameUserState {
+  const GameUserState({
+    this.inPlayNow = false,
+    this.inWishlist = false,
+    this.liked = false,
+    this.completed = false,
+  });
+
+  final bool inPlayNow;
+  final bool inWishlist;
+  final bool liked;
+  final bool completed;
+
+  static const GameUserState empty = GameUserState();
+
+  bool get isEmpty => !inPlayNow && !inWishlist && !liked && !completed;
+  bool get hasAny => !isEmpty;
+
+  factory GameUserState.fromJson(Object? raw) {
+    if (raw is! Map) return empty;
+    final json = Map<String, dynamic>.from(raw);
+    return GameUserState(
+      inPlayNow: json['inPlayNow'] == true,
+      inWishlist: json['inWishlist'] == true,
+      liked: json['liked'] == true,
+      completed: json['completed'] == true,
+    );
+  }
+
+  GameUserState copyWith({
+    bool? inPlayNow,
+    bool? inWishlist,
+    bool? liked,
+    bool? completed,
+  }) {
+    return GameUserState(
+      inPlayNow: inPlayNow ?? this.inPlayNow,
+      inWishlist: inWishlist ?? this.inWishlist,
+      liked: liked ?? this.liked,
+      completed: completed ?? this.completed,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'inPlayNow': inPlayNow,
+    'inWishlist': inWishlist,
+    'liked': liked,
+    'completed': completed,
+  };
+
+  @override
+  String toString() =>
+      'GameUserState(playNow: $inPlayNow, wishlist: $inWishlist, '
+      'liked: $liked, completed: $completed)';
 }

@@ -1,6 +1,6 @@
 class ApiConstants {
-  static const String baseUrl = 'http://localhost:7000';
-  // static const String baseUrl = 'https://gmaingcity.com';
+  // static const String baseUrl = 'http://localhost:7000';
+  static const String baseUrl = 'https://gmaingcity.com';
   // static const String baseUrl = 'https://gaming-city-seven.vercel.app';
 
   // Auth Endpoints
@@ -15,6 +15,21 @@ class ApiConstants {
   static const String googleLogin = '$baseUrl/api/users/google-login';
   static const String userProfile = '$baseUrl/api/users/me/profile';
   static const String updateUser = '$baseUrl/api/users/';
+
+  // Play Now library — paginated list of full game objects with `userState`.
+  static const String myPlayNow = '$baseUrl/api/users/play-now';
+
+  // Profile (owner + visitor)
+  //
+  // `:id` accepts a user id or the literal `me` for the authenticated user.
+  // All three endpoints answer with `{ success: true, data: ... }`; when an
+  // endpoint is not deployed the app falls back to locally known data.
+  static String profileStats(String userId) =>
+      '$baseUrl/api/users/$userId/profile-stats';
+  static String profileFavorites(String userId) =>
+      '$baseUrl/api/users/$userId/favorites';
+  static String profileLastInteraction(String userId) =>
+      '$baseUrl/api/users/$userId/last-interaction';
 
   // Games Endpoints
   static const String games = '$baseUrl/api/games';
@@ -36,6 +51,7 @@ class ApiConstants {
 
   // News
   static const String news = '$baseUrl/api/news/';
+  static const String newsFeed = '$baseUrl/api/news/feed';
 
   // User Info
   static const String userInfoTypes = '$baseUrl/api/user-info/types';
@@ -50,6 +66,7 @@ class ApiConstants {
 
   // Home Dashboard
   static const String homeDashboard = '$baseUrl/api/reports/home';
+  static const String playersWaiting = '$baseUrl/api/reports/players-waiting';
 
   // Version Check
   static const String checkVersion = '$baseUrl/api/version/check';
@@ -68,6 +85,19 @@ class ApiConstants {
   static String userReview(String gameId) =>
       '$baseUrl/api/reviewComments/user?gameId=$gameId';
   static String reviewById(String id) => '$baseUrl/api/reviewComments/$id';
+
+  // Review Likes & Replies
+  static String reviewLike(String reviewId) =>
+      '$baseUrl/api/reviewComments/$reviewId/like';
+  static String reviewReplies(String reviewId) =>
+      '$baseUrl/api/reviewComments/$reviewId/replies';
+  static String reviewReplyById(String replyId) =>
+      '$baseUrl/api/reviewComments/replies/$replyId';
+
+  // Game User Status (completed / liked)
+  static String gameStatus(String gameId) =>
+      '$baseUrl/api/games/$gameId/status';
+  static const String myGameStatuses = '$baseUrl/api/games/status/my';
 
   // Invitations
   static String validateInviteCode(String code) =>

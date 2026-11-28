@@ -11,3 +11,4 @@ export 'responsive_container.dart';
 export 'adaptive_grid_view.dart';
 export 'safe_cached_avatar.dart';
 export 'horizontal_scrollbar.dart';
+export 'section_header.dart';

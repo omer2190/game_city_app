@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:game_city_app/modules/bases/views/bases_page.dart';
 import 'package:game_city_app/modules/game_coming_soon/views/game_coming_soon.dart';
-import 'package:game_city_app/modules/online_search/online_search.dart';
 import 'package:get/get.dart';
+import '../../community/views/community_view.dart';
 import '../../notifications/views/notifications_view.dart';
+import '../../online_search/online_search.dart';
 import '../../wishlist/views/wishlist_view.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/responsive_shell.dart';
@@ -20,9 +21,13 @@ class HomeView extends StatelessWidget {
 
   final List<Widget> _pages = [
     BasesPage(),
+    CommunityView(),
     NewsView(),
-    OnlineSearch(),
+    // OnlineSearch(),
     GamesHubView(),
+    // الأصدقاء
+    // FriendsView(),
+    OnlineSearch(),
     GameComingSoon(),
     NotificationsView(), // Uncomment when NotificationsPage is implemented
     WishlistView(), // Uncomment when WishlistPage is implemented

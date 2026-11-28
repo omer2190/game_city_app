@@ -1,6 +1,8 @@
 import 'package:game_city_app/data/models/news_model.dart';
 import 'package:game_city_app/modules/community/views/community_view.dart';
 import 'package:game_city_app/modules/games/views/games_hub_view.dart';
+import 'package:game_city_app/modules/games/views/games_list_view.dart';
+import 'package:game_city_app/modules/bases/views/players_waiting_view.dart';
 import 'package:game_city_app/modules/news/views/news_view.dart';
 import 'package:game_city_app/modules/profile/views/profile_view.dart';
 import 'package:get/get.dart';
@@ -28,6 +30,7 @@ import '../modules/online_search/matchmaking_controller.dart';
 import '../modules/notifications/views/notifications_view.dart';
 import '../modules/notifications/controllers/notifications_controller.dart';
 import '../modules/wishlist/views/wishlist_view.dart';
+import '../modules/my_games/views/my_games_view.dart';
 import '../modules/profile/views/blocked_users_view.dart';
 
 class AppPages {
@@ -80,6 +83,16 @@ class AppPages {
     ),
     GetPage(name: AppRoutes.game, page: () => GamesHubView()),
     GetPage(
+      name: AppRoutes.gamesList,
+      page: () => const GamesListView(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.playersWaiting,
+      page: () => const PlayersWaitingView(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
       name: AppRoutes.gameDetails,
       page: () {
         return GameDetailsView();
@@ -127,6 +140,16 @@ class AppPages {
     GetPage(
       name: AppRoutes.wishlist,
       page: () => WishlistView(),
+      middlewares: [AuthMiddleware()],
+    ),
+
+    GetPage(
+      name: AppRoutes.myGames,
+      page: () {
+        final args = Get.arguments;
+        final tab = args is Map ? (args['tab'] as num?)?.toInt() ?? 0 : 0;
+        return MyGamesView(initialTab: tab);
+      },
       middlewares: [AuthMiddleware()],
     ),
 
