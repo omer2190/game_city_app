@@ -35,10 +35,14 @@ class AppTheme {
       onSurfaceVariant: AppColors.neutralDark, // Small details in neutral
     ),
     textTheme: GoogleFonts.cairoTextTheme(
-      const TextTheme(
-        bodyLarge: TextStyle(color: AppColors.primaryDark),
-        bodyMedium: TextStyle(color: AppColors.primaryDark),
-        labelSmall: TextStyle(color: AppColors.neutralDark, fontSize: 11),
+      TextTheme(
+        titleLarge: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+        bodyLarge: GoogleFonts.cairo(color: AppColors.primaryDark),
+        bodyMedium: GoogleFonts.cairo(color: AppColors.primaryDark),
+        labelSmall: GoogleFonts.cairo(
+          color: AppColors.neutralDark,
+          fontSize: 11,
+        ),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(

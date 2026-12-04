@@ -55,6 +55,11 @@ class OwnerProfileHero extends StatelessWidget {
         stats: stats,
         friendsCount: stats?.friendsCount,
         onFriendsTap: () => Get.toNamed('/messages'),
+        onBioEdit: () => showEditProfileBottomSheet(
+          context,
+          authController.user,
+          authController,
+        ),
         quickActions: [
           ProfileGlassIconButton(
             icon: Icons.mic_none_rounded,

@@ -30,6 +30,7 @@ class _GameDetailsViewState extends State<GameDetailsView> {
 
   late Future<Game?> _gameFuture;
   List<Game> _similarGames = const [];
+  String? _similarGenre;
   bool _isLoadingSimilar = false;
 
   String get gameId {
@@ -60,8 +61,8 @@ class _GameDetailsViewState extends State<GameDetailsView> {
     }
 
     var games = <Game>[];
+    String? genre;
     try {
-      String? genre;
       for (final item in game.genres ?? const <String>[]) {
         if (item.trim().isNotEmpty) {
           genre = item;
@@ -91,6 +92,7 @@ class _GameDetailsViewState extends State<GameDetailsView> {
     if (!mounted) return;
     setState(() {
       _similarGames = games;
+      _similarGenre = genre;
       _isLoadingSimilar = false;
     });
   }
@@ -258,7 +260,17 @@ class _GameDetailsViewState extends State<GameDetailsView> {
               if (!_isLoadingSimilar)
                 SimilarGamesSection(
                   games: _similarGames,
-                  onSeeAll: () => Get.toNamed(AppRoutes.game),
+                  // Opens the paginated list of the remaining related games
+                  // instead of the game library hub.
+                  onSeeAll: () => Get.toNamed(
+                    AppRoutes.gamesList,
+                    arguments: {
+                      'type': 'all',
+                      'genre': _similarGenre,
+                      'excludeGameId': game.id,
+                      'title': 'ألعاب مشابهة',
+                    },
+                  ),
                 ),
               if (!_isLoadingSimilar && _similarGames.isNotEmpty)
                 const SizedBox(height: 18),

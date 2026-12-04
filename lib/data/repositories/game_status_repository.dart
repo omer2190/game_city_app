@@ -1,5 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/values/api_constants.dart';
+import '../models/game_model.dart';
 
 /// حالة اللعبة بالنسبة للمستخدم الحالي: مكتملة / محبوبة.
 class GameUserStatus {
@@ -99,6 +100,34 @@ class GameStatusRepository {
     } catch (_) {
       return const {};
     }
+  }
+
+  /// جلب الألعاب التي أكملها أو أحبّها المستخدم ككائنات لعبة كاملة.
+  ///
+  /// [type] تقبل `completed` أو `liked`.
+  Future<List<Game>> getMyGamesByStatus(String type) async {
+    final uri = Uri.parse(
+      ApiConstants.myGameStatuses,
+    ).replace(queryParameters: {'type': type});
+
+    final response = await _apiClient.get(uri.toString());
+    if (response is! Map<String, dynamic> || response['success'] != true) {
+      return const [];
+    }
+
+    final items = response['items'];
+    if (items is! List) return const [];
+
+    final result = <Game>[];
+    for (final item in items) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final rawGame = map['game'] ?? map['gameId'];
+      if (rawGame is Map) {
+        result.add(Game.fromJson(Map<String, dynamic>.from(rawGame)));
+      }
+    }
+    return result;
   }
 
   /// تعيين حالة صريحة (اختياري).

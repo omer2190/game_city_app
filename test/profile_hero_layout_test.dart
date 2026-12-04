@@ -4,6 +4,12 @@ import 'package:game_city_app/data/models/profile_stats_model.dart';
 import 'package:game_city_app/modules/profile/widgets/desktop_banner.dart';
 import 'package:game_city_app/modules/profile/widgets/hero/profile_hero_actions.dart';
 import 'package:game_city_app/modules/profile/widgets/hero/profile_hero_header.dart';
+import 'package:game_city_app/modules/profile/widgets/hero/profile_identity_block.dart';
+
+const _longBio =
+    'لاعب شغوف بألعاب المغامرات والاستراتيجية، أقضي معظم وقتي في استكشاف '
+    'عوالم جديدة مع أصدقائي، وأحب مشاركة اللحظات الممتعة وتجربة الألعاب '
+    'الجماعية. أتابع كل جديد في عالم الألعاب وأحرص على تطوير مهاراتي باستمرار.';
 
 ThemeData _theme() {
   return ThemeData(
@@ -65,6 +71,7 @@ void main() {
   ) async {
     tester.view.physicalSize = const Size(414, 900);
     tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(top: 24);
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
@@ -77,12 +84,13 @@ void main() {
                 avatar: _avatar(),
                 name: 'Haider Banna',
                 userName: 'haide0014',
-                bio: 'هذا النص هو مثال لنص يمكن أن يستبدل في نفس المساحة.',
+                bio: _longBio,
                 isVerified: true,
                 rankLabel: 'BRONZE',
                 stats: _stats,
                 friendsCount: 254,
                 onFriendsTap: () {},
+                onBioEdit: () {},
                 actions: _actions(),
                 quickActions: [
                   ProfileGlassIconButton(
@@ -105,6 +113,19 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+
+    // Expand the bio card before collapsing the header.
+    expect(find.byKey(const Key('profile_bio_toggle')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('profile_bio_toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // The identity must stay clear of the glass action bar with a notch.
+    final actionsBottom = tester
+        .getBottomLeft(find.byType(ProfileHeroActionRow))
+        .dy;
+    final identityTop = tester.getTopLeft(find.byType(ProfileIdentityBlock)).dy;
+    expect(identityTop, greaterThanOrEqualTo(actionsBottom + 8));
 
     // Collapse the header: the identity must not trigger a layout assertion.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
@@ -132,9 +153,7 @@ void main() {
                 avatar: _avatar(),
                 name: 'Haider Banna Al-Rashid Al-Kabir',
                 userName: 'a_very_long_user_name_here',
-                bio:
-                    'نص طويل جداً لاختبار عدم تجاوز الحدود في الشاشات الصغيرة '
-                    'حيث يكون ارتفاع الغلاف أكبر من الشاشة نفسها.',
+                bio: _longBio,
                 stats: _stats,
                 friendsCount: 123456,
                 onFriendsTap: () {},
@@ -150,6 +169,9 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('profile_bio_toggle')));
+    await tester.pumpAndSettle();
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await tester.pumpAndSettle();

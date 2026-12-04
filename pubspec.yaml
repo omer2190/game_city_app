@@ -61,6 +61,7 @@ dependencies:
   http: ^1.2.0
   installed_apps: ^2.1.1
   any_image_view: ^2.3.0
+  material_color_utilities: ^0.13.0
 
 dev_dependencies:
   flutter_test:

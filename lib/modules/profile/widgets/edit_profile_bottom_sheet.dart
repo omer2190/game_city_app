@@ -20,6 +20,7 @@ class EditProfileBottomSheet extends StatefulWidget {
 class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
   late final TextEditingController firstNameCtl;
   late final TextEditingController lastNameCtl;
+  late final TextEditingController bioCtl;
   late final TextEditingController birthDateCtl;
   late final TextEditingController phoneCtl;
   late String selectedGender;
@@ -29,15 +30,23 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     super.initState();
     firstNameCtl = TextEditingController(text: widget.user['firstName'] ?? '');
     lastNameCtl = TextEditingController(text: widget.user['lastName'] ?? '');
+    bioCtl = TextEditingController(text: _initialBio());
     birthDateCtl = TextEditingController(text: widget.user['birthDate'] ?? '');
     phoneCtl = TextEditingController(text: widget.user['phone'] ?? '');
     selectedGender = widget.user['gender'] ?? 'male';
+  }
+
+  String _initialBio() {
+    final profile = widget.user['userProfile'];
+    if (profile is Map) return profile['bio']?.toString() ?? '';
+    return '';
   }
 
   @override
   void dispose() {
     firstNameCtl.dispose();
     lastNameCtl.dispose();
+    bioCtl.dispose();
     birthDateCtl.dispose();
     phoneCtl.dispose();
     super.dispose();
@@ -94,6 +103,14 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
               prefixIcon: Icons.person_outline,
             ),
             const SizedBox(height: 16),
+            CustomTextField(
+              controller: bioCtl,
+              label: 'النبذة',
+              maxLines: 3,
+              maxLength: 200,
+              keyboardType: TextInputType.multiline,
+            ),
+            const SizedBox(height: 16),
             GestureDetector(
               onTap: () async {
                 final DateTime? pickedDate = await showDatePicker(
@@ -142,14 +159,12 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                 //   ),
                 // ),
                 // const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    // border: Border.all(
-                    //   color: colorScheme.onSurface.withOpacity(0.1),
-                    // ),
-                  ),
+                // A Material surface (not a decorated Container) so the radio
+                // tiles' ink splashes stay visible on top of the background.
+                Material(
+                  color: colorScheme.onSurfaceVariant.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
                   child: Row(
                     children: [
                       Expanded(
@@ -213,6 +228,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                         'birthDate': birthDateCtl.text,
                         'phone': phoneCtl.text,
                         'gender': selectedGender,
+                        'userProfile': {'bio': bioCtl.text.trim()},
                       });
                     },
                   ),

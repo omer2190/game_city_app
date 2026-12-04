@@ -70,9 +70,9 @@ class AppDimensions {
   static int gameGridCrossAxisCount(BuildContext context) {
     if (context.isWide) return 5;
     return switch (context.screenType) {
-      ScreenType.mobile => 2,
-      ScreenType.tablet => 3,
-      ScreenType.desktop => 4,
+      ScreenType.mobile => 3,
+      ScreenType.tablet => 4,
+      ScreenType.desktop => 5,
     };
   }
 

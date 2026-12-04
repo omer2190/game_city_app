@@ -12,7 +12,7 @@ class GameSectionRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.games,
-    this.seeAllLabel = 'عرض الكل',
+    this.seeAllLabel = 'رؤية المزيد',
     this.onGameTap,
     this.onSeeAll,
   });
@@ -31,7 +31,11 @@ class GameSectionRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: title, onAction: onSeeAll),
+        SectionHeader(
+          title: title,
+          actionLabel: seeAllLabel,
+          onAction: onSeeAll,
+        ),
         // Content: grid on desktop, horizontal list on mobile/tablet
         if (isDesktop) _buildGrid(context) else _buildHorizontalList(context),
         const SizedBox(height: 20),
@@ -41,7 +45,7 @@ class GameSectionRow extends StatelessWidget {
 
   Widget _buildHorizontalList(BuildContext context) {
     return SizedBox(
-      height: 177,
+      height: 184,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -51,8 +55,8 @@ class GameSectionRow extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(left: 8),
             child: SizedBox(
-              width: 112,
-              height: 177,
+              width: 119,
+              height: 184,
               child: GameCard(game: game, onTap: () => onGameTap?.call(game)),
             ),
           );
@@ -73,7 +77,7 @@ class GameSectionRow extends StatelessWidget {
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
-      itemCount: games.length.clamp(0, cols * 2),
+      itemCount: games.length,
       itemBuilder: (context, index) {
         final game = games[index];
         return GameCard(game: game, onTap: () => onGameTap?.call(game));

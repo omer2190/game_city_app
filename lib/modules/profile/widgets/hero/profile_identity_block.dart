@@ -33,6 +33,7 @@ class ProfileIdentityBlock extends StatelessWidget {
     this.quickActions = const [],
     this.trailing,
     this.layout = ProfileIdentityLayout.stacked,
+    this.showBio = true,
   });
 
   final Widget avatar;
@@ -40,6 +41,10 @@ class ProfileIdentityBlock extends StatelessWidget {
   final String userName;
   final String? bio;
   final bool isVerified;
+
+  /// Set to `false` when the hero renders the bio in a dedicated card
+  /// (avoids showing it twice).
+  final bool showBio;
 
   /// 1-based level used for the emoji next to the name.
   final int? level;
@@ -175,7 +180,7 @@ class ProfileIdentityBlock extends StatelessWidget {
             ],
           ),
         ],
-        if (hasBio) ...[
+        if (hasBio && showBio) ...[
           const SizedBox(height: 8),
           Text(
             bio!,

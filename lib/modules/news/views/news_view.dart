@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:game_city_app/core/values/app_breakpoints.dart';
+import 'package:game_city_app/core/values/app_dimensions.dart';
 import 'package:game_city_app/routes/app_routes.dart';
 import 'package:game_city_app/shared/layout_mine.dart';
 import 'package:get/get.dart';
@@ -30,7 +31,7 @@ class _NewsViewState extends State<NewsView>
   /// (search + sort + tabs + categories).
   late final AnimationController _topBarController;
 
-  /// Drives the swipeable content pages (استكشاف / الأخبار).
+  /// Drives the swipeable content pages (استكشاف / الأخبار / ألعاب قادمة).
   late final PageController _pageController;
 
   /// Slides the pages when a tab is selected from the header.
@@ -160,22 +161,25 @@ class _NewsViewState extends State<NewsView>
                 ),
               ),
 
-              // ── Content: swipeable pages (استكشاف / الأخبار) ────────
+              // ── Content: swipeable pages ──────────────────────────
               Expanded(
                 child: Obx(() {
-                  final active =
-                      controller.selectedTab.value ==
-                          NewsController.forYouTabIndex
-                      ? controller.forYou
-                      : controller.explore;
+                  final selected = controller.selectedTab.value;
 
-                  // First load of the visible tab only.
-                  if (active.isLoading.value &&
-                      !active.isLoaded.value &&
-                      active.isEmpty) {
-                    return const LoadingWidget(
-                      message: 'جاري تحميل الأخبار...',
-                    );
+                  // First load of the visible news tab only. «ألعاب قادمة»
+                  // renders its own loading state inside [_buildUpcomingPage].
+                  if (selected != NewsController.upcomingTabIndex) {
+                    final active = selected == NewsController.forYouTabIndex
+                        ? controller.forYou
+                        : controller.explore;
+
+                    if (active.isLoading.value &&
+                        !active.isLoaded.value &&
+                        active.isEmpty) {
+                      return const LoadingWidget(
+                        message: 'جاري تحميل الأخبار...',
+                      );
+                    }
                   }
 
                   // Mouse drag is enabled so desktop users can swipe too.
@@ -194,6 +198,7 @@ class _NewsViewState extends State<NewsView>
                       children: [
                         _buildExplorePage(context),
                         _buildForYouPage(context),
+                        _buildUpcomingPage(context),
                       ],
                     ),
                   );
@@ -242,6 +247,89 @@ class _NewsViewState extends State<NewsView>
     }
 
     return _buildNewsList(context, items, loadingMore);
+  }
+
+  // ── Upcoming games page ─────────────────────────────────────────────
+
+  /// Tab 2 — games that are not released yet (nearest release first).
+  Widget _buildUpcomingPage(BuildContext context) {
+    final upcoming = controller.upcoming;
+    final items = upcoming.items.toList();
+
+    if (!upcoming.isLoaded.value) {
+      return const LoadingWidget(message: 'جاري تحميل الألعاب القادمة...');
+    }
+
+    if (items.isEmpty) {
+      return _buildUpcomingEmpty(context);
+    }
+
+    final loadingMore = upcoming.isLoadingMore.value;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spacing = AppDimensions.cardSpacing(context);
+        final padding = EdgeInsets.fromLTRB(
+          AppDimensions.horizontalPadding(context),
+          8,
+          AppDimensions.horizontalPadding(context),
+          24,
+        );
+
+        // Wrap keeps every poster at the same size: the cards do not stretch
+        // with the window like a GridView cell would.
+        // 3 cards per row on phones, growing with the screen.
+        final width = constraints.maxWidth;
+        final columns = width >= AppBreakpoints.wideBreakpoint
+            ? 6
+            : width >= AppBreakpoints.tabletBreakpoint
+            ? 5
+            : width >= AppBreakpoints.mobileBreakpoint
+            ? 4
+            : 3;
+        final available = constraints.maxWidth - padding.horizontal;
+        final cardWidth = ((available - spacing * (columns - 1)) / columns)
+            .clamp(80.0, 190.0)
+            .toDouble();
+        const cardAspect = 0.62; // poster width / height
+        final cardHeight = cardWidth / cardAspect;
+
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: padding,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              for (final game in items)
+                SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: GameCard(
+                    game: game,
+                    borderRadius: 16,
+                    showDealBadge: true,
+                    showRemainingDays: true,
+                    onTap: () => Get.toNamed(
+                      AppRoutes.gameDetails,
+                      arguments: {'gameId': game.id},
+                    ),
+                  ),
+                ),
+              if (loadingMore)
+                SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: const Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   // ── News list (mobile / tablet) ─────────────────────────────────────
@@ -294,49 +382,6 @@ class _NewsViewState extends State<NewsView>
     );
   }
 
-  // ── Explore grid (responsive, all sizes) ────────────────────────────
-
-  Widget _buildExploreGrid(
-    BuildContext context,
-    List<News> items,
-    bool showLoader,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final crossAxisCount = width >= 1100
-            ? 5
-            : width >= 850
-            ? 4
-            : width >= 600
-            ? 3
-            : 2;
-
-        return GridView.builder(
-          padding: const EdgeInsets.only(bottom: 24),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
-            childAspectRatio: 16 / 9,
-          ),
-          itemCount: items.length + (showLoader ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index < items.length) {
-              return NewsCard(news: items[index]);
-            }
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   // ── Empty states ────────────────────────────────────────────────────
 
   Widget _buildForYouEmpty(BuildContext context) {
@@ -357,6 +402,28 @@ class _NewsViewState extends State<NewsView>
       icon: Icons.explore_off_outlined,
       title: 'لا توجد أخبار أخرى',
       subtitle: 'لقد اطّلعت على كل الأخبار المتاحة حالياً. عد لاحقاً للمزيد.',
+    );
+  }
+
+  Widget _buildUpcomingEmpty(BuildContext context) {
+    final search = controller.searchText.value.trim();
+
+    return _emptyState(
+      context,
+      icon: Icons.event_busy_rounded,
+      title: search.isEmpty
+          ? 'لا توجد ألعاب قادمة حالياً'
+          : 'لا توجد نتائج لـ «$search»',
+      subtitle: search.isEmpty
+          ? 'لم يُعلن عن ألعاب جديدة بعد. تحقق مرة أخرى قريباً.'
+          : 'جرّب اسماً آخر أو امسح البحث لعرض كل الألعاب القادمة.',
+      actionLabel: search.isEmpty ? null : 'مسح البحث',
+      onAction: search.isEmpty
+          ? null
+          : () {
+              searchController.clear();
+              controller.setSearch('');
+            },
     );
   }
 

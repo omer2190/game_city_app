@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../data/models/game_model.dart';
+import '../../../data/models/game_section_model.dart';
 import '../../../data/repositories/games_repository.dart';
 
 class PersonalizedGamesController extends GetxController {
@@ -9,16 +10,8 @@ class PersonalizedGamesController extends GetxController {
   final isLoading = true.obs;
   final errorMessage = ''.obs;
 
-  final forYou = <Game>[].obs;
-  final freeGames = <Game>[].obs;
-  final discountedGames = <Game>[].obs;
-  final giveaways = <Game>[].obs;
-  final recentlyAdded = <Game>[].obs;
-  final topRated = <Game>[].obs;
-  final mostPlayed = <Game>[].obs;
-  final comingSoon = <Game>[].obs;
-  final favoriteGames = <Game>[].obs;
-  final playNowGames = <Game>[].obs;
+  /// القوائم الديناميكية القادمة من الباك إند (عنوان + محتوى + ترتيب).
+  final sections = <GameSection>[].obs;
 
   // ── Search mode flag ────────────────────────────────────────────────────
   final isSearchMode = false.obs;
@@ -64,16 +57,7 @@ class PersonalizedGamesController extends GetxController {
       final response = await _repository.getPersonalizedGames();
 
       if (response['success'] == true) {
-        _parseSection(response, 'forYou', forYou);
-        _parseSection(response, 'freeGames', freeGames);
-        _parseSection(response, 'discountedGames', discountedGames);
-        _parseSection(response, 'giveaways', giveaways);
-        _parseSection(response, 'recentlyAdded', recentlyAdded);
-        _parseSection(response, 'topRated', topRated);
-        _parseSection(response, 'mostPlayed', mostPlayed);
-        _parseSection(response, 'comingSoon', comingSoon);
-        _parseSection(response, 'favoriteGames', favoriteGames);
-        _parseSection(response, 'playNowGames', playNowGames);
+        sections.value = _parseSections(response);
       } else {
         errorMessage.value = 'حدث خطأ في تحميل البيانات';
       }
@@ -84,18 +68,61 @@ class PersonalizedGamesController extends GetxController {
     }
   }
 
-  void _parseSection(
-    Map<String, dynamic> response,
-    String key,
-    RxList<Game> target,
-  ) {
-    if (response[key] != null && response[key] is List) {
-      target.value = (response[key] as List)
-          .map((item) => Game.fromJson(item as Map<String, dynamic>))
-          .toList();
-    } else {
-      target.clear();
+  /// يقرأ القوائم الديناميكية، ويرجع للقوائم القديمة عند غيابها.
+  List<GameSection> _parseSections(Map<String, dynamic> response) {
+    final rawSections = response['sections'];
+
+    if (rawSections is List && rawSections.isNotEmpty) {
+      final parsed =
+          rawSections
+              .whereType<Map>()
+              .map(
+                (item) => GameSection.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .where((section) => section.title.isNotEmpty)
+              .toList()
+            ..sort((a, b) => a.order.compareTo(b.order));
+      return parsed;
     }
+
+    return _legacySections(response);
+  }
+
+  /// توافق مع باك إند قديم لا يرسل `sections`.
+  List<GameSection> _legacySections(Map<String, dynamic> response) {
+    const legacy = [
+      {'key': 'giveaways', 'title': 'مجانية الآن'},
+      {'key': 'discountedGames', 'title': 'عليها تخفيض'},
+      {'key': 'freeGames', 'title': 'مجانية دائما'},
+      {'key': 'recentlyAdded', 'title': 'صدرت حديثا'},
+      {'key': 'topRated', 'title': 'الأعلى تقييماً'},
+      {'key': 'mostPlayed', 'title': 'الأكثر لعباً'},
+      {'key': 'forYou', 'title': 'ألعاب لك'},
+    ];
+
+    final result = <GameSection>[];
+    for (final entry in legacy) {
+      final games = _parseGames(response[entry['key']]);
+      if (games.isEmpty) continue;
+      result.add(
+        GameSection(
+          id: '',
+          title: entry['title']!,
+          kind: 'preset',
+          presetKey: entry['key'],
+          games: games,
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<Game> _parseGames(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => Game.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
   }
 
   /// Pull-to-refresh: refresh sections or search results depending on mode

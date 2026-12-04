@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:game_city_app/core/services/storage_service.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
+import '../../../data/models/game_model.dart';
 import '../../../data/models/matchmaking_model.dart';
 import '../../../data/repositories/matchmaking_repository.dart';
-import '../../../modules/auth/controllers/auth_controller.dart';
+import '../../../routes/app_routes.dart';
 
 class MatchmakingController extends GetxController {
   final MatchmakingRepository _repository = MatchmakingRepository();
-  final AuthController _authController = Get.find<AuthController>();
 
   PusherChannelsFlutter pusher = PusherChannelsFlutter.getInstance();
 
@@ -18,49 +18,39 @@ class MatchmakingController extends GetxController {
   var matchResult = Rxn<MatchResult>();
   var matchedRecords = <MatchmakingRecord>[].obs;
 
-  var selectedGameId = Rxn<String>();
+  /// The game picked from the full library for this search.
+  var selectedGame = Rxn<Game>();
   var selectedType = 'solo'.obs; // 'solo' or 'team'
   final notesController = TextEditingController();
 
-  var myGames = <Map<String, dynamic>>[].obs;
+  String? get selectedGameId => selectedGame.value?.id;
 
   final GetStorage box = GetStorage();
 
   @override
   void onInit() {
     super.onInit();
-    _loadMyGames();
     // Disabled background status check as we no longer use real-time tracking
     // _checkExistingSearch();
     // _initPusher();
 
     notesController.text = box.read('last_search_note') ?? '';
-
-    // Update games if user profile updates
-    ever(_authController.userModel, (_) => _loadMyGames());
   }
 
-  void _loadMyGames() {
-    final user = _authController.userModel.value;
-    if (user?.playNow != null) {
-      myGames.value = user!.playNow!.map((e) {
-        if (e is Map<String, dynamic>) {
-          return {
-            'id': e['_id'] ?? e['id'],
-            'title': e['title'] ?? e['name'] ?? 'Unknown Game',
-            'image': e['image'] ?? '',
-          };
-        }
-        // If it's just a string ID, we can't show name easily without fetching.
-        // For now, fallback to ID as title.
-        return {'id': e.toString(), 'title': 'Game ID: $e', 'image': ''};
-      }).toList();
+  /// Opens the full-library picker and stores the game the user chose.
+  /// The picker pops with a [Game] result, so the selection is visible
+  /// immediately — no app restart needed.
+  Future<void> pickGame() async {
+    final result = await Get.toNamed(AppRoutes.gamePicker);
+    if (result is Game && result.id != null) {
+      selectedGame.value = result;
     }
   }
 
   Future<void> startSearch() async {
-    if (selectedGameId.value == null) {
-      Get.snackbar('Error', 'Please select a game first');
+    final gameId = selectedGame.value?.id;
+    if (gameId == null || gameId.isEmpty) {
+      Get.snackbar('تنبيه', 'اختر لعبة أولاً');
       return;
     }
 
@@ -68,7 +58,7 @@ class MatchmakingController extends GetxController {
       isLoading(true);
       box.write('last_search_note', notesController.text);
       final result = await _repository.startSearch(
-        gameId: selectedGameId.value!,
+        gameId: gameId,
         type: selectedType.value,
         notes: notesController.text,
       );

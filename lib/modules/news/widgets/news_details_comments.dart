@@ -59,6 +59,10 @@ class NewsDetailsComments extends StatelessWidget {
         );
       }
       return ListView.builder(
+        // Mobile renders this list inside an unbounded Column (page scroll),
+        // so it must size itself to its children and let the page scroll.
+        shrinkWrap: !isDesktop,
+        physics: isDesktop ? null : const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.symmetric(horizontal: isDesktop ? 8 : 16),
         itemCount: threads.length,
         itemBuilder: (context, index) {

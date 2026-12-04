@@ -9,7 +9,6 @@ import '../../../routes/app_routes.dart';
 import '../../../shared/header.dart';
 import '../../../shared/layout_mine.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../bases/widgets/game_poster_card.dart';
 import '../../games/controllers/game_membership_controller.dart';
 
 /// The three game libraries in one place:
@@ -295,7 +294,13 @@ class _MyGamesViewState extends State<MyGamesView>
               return Center(child: trailing);
             }
             final game = games[index];
-            return GamePosterCard(game: game, onTap: () => _openGame(game));
+            return GameCard(
+              game: game,
+              onTap: () => _openGame(game),
+              showPrice: true,
+              showDealBadge: true,
+              showWishlistButton: true,
+            );
           },
         );
       },

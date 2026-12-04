@@ -17,6 +17,7 @@ import '../modules/auth/views/change_password_view.dart';
 import '../modules/news/views/news_details_view.dart';
 import '../modules/news/controllers/news_details_controller.dart';
 import '../modules/games/views/game_details_view.dart';
+import '../modules/online_search/views/game_picker_view.dart';
 import '../modules/splash/views/splash_view.dart';
 import '../modules/splash/splash_binding.dart';
 import '../modules/settings/views/settings_view.dart';
@@ -82,11 +83,7 @@ class AppPages {
       middlewares: [AuthMiddleware()],
     ),
     GetPage(name: AppRoutes.game, page: () => GamesHubView()),
-    GetPage(
-      name: AppRoutes.gamesList,
-      page: () => const GamesListView(),
-      middlewares: [AuthMiddleware()],
-    ),
+    GetPage(name: AppRoutes.gamesList, page: () => const GamesListView()),
     GetPage(
       name: AppRoutes.playersWaiting,
       page: () => const PlayersWaitingView(),
@@ -97,6 +94,11 @@ class AppPages {
       page: () {
         return GameDetailsView();
       },
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.gamePicker,
+      page: () => const GamePickerView(),
       middlewares: [AuthMiddleware()],
     ),
     GetPage(

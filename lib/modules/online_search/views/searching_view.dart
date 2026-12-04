@@ -212,31 +212,31 @@ class _SearchingViewState extends State<SearchingView>
   }
 
   Widget _buildGameInfoCard() {
-    return Obx(
-      () => CustomCard(
+    return Obx(() {
+      final game = widget.controller.selectedGame.value;
+      final image = game?.image;
+
+      return CustomCard(
         child: Row(
           children: [
-            ClipPath(
-              clipper: ShapeBorderClipper(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: CachedNetworkImage(
-                imageUrl:
-                    widget.controller.myGames.firstWhereOrNull(
-                      (g) => g['id'] == widget.controller.selectedGameId.value,
-                    )?['image'] ??
-                    '',
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
                 width: 80,
                 height: 80,
-                fit: BoxFit.cover,
-                errorWidget: (context, url, error) => Container(
-                  width: 80,
-                  height: 80,
-                  color: Colors.grey[300],
-                  child: const Icon(Icons.videogame_asset, size: 40),
-                ),
+                child: image != null && image.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: image,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => Container(
+                          color: Colors.grey[300],
+                          child: const Icon(Icons.videogame_asset, size: 40),
+                        ),
+                      )
+                    : Container(
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.videogame_asset, size: 40),
+                      ),
               ),
             ),
             const SizedBox(width: 12),
@@ -246,7 +246,7 @@ class _SearchingViewState extends State<SearchingView>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${widget.controller.myGames.firstWhereOrNull((g) => g['id'] == widget.controller.selectedGameId.value)?['title'] ?? 'Selected Game'}',
+                    game?.title ?? 'Selected Game',
                     style: TextStyle(
                       color: Get.theme.primaryColor,
                       fontWeight: FontWeight.bold,
@@ -275,7 +275,7 @@ class _SearchingViewState extends State<SearchingView>
             ),
           ],
         ),
-      ),
-    );
+      );
+    });
   }
 }

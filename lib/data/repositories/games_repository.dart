@@ -17,7 +17,7 @@ class GamesRepository {
     final queryParams = {
       'type': type,
       'page': page.toString(),
-      // 'limit': limit.toString(),
+      'limit': limit.toString(),
       if (search != null && search.isNotEmpty) 'search': search,
       if (platform != null && platform.isNotEmpty) 'platform': platform,
     };
@@ -71,6 +71,21 @@ class GamesRepository {
   /// Fetch available filters (genres, source types, platforms).
   Future<Map<String, dynamic>> getGameFilters() async {
     final response = await _apiClient.get(ApiConstants.gamesFilters);
+    return response as Map<String, dynamic>;
+  }
+
+  /// Fetch one dynamic library section with pagination.
+  /// Used by the dedicated "see all" page of dashboard-managed sections.
+  Future<Map<String, dynamic>> getSectionGames(
+    String sectionId, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final uri = Uri.parse('${ApiConstants.gameSections}/$sectionId/games')
+        .replace(
+          queryParameters: {'page': page.toString(), 'limit': limit.toString()},
+        );
+    final response = await _apiClient.get(uri.toString());
     return response as Map<String, dynamic>;
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:game_city_app/modules/bases/views/bases_page.dart';
-import 'package:game_city_app/modules/game_coming_soon/views/game_coming_soon.dart';
 import 'package:get/get.dart';
 import '../../community/views/community_view.dart';
 import '../../notifications/views/notifications_view.dart';
@@ -11,6 +10,7 @@ import '../widgets/responsive_shell.dart';
 import '../../notifications/controllers/notifications_controller.dart';
 import '../../news/views/news_view.dart';
 import '../../games/views/games_hub_view.dart';
+import '../../games/views/game_offers_view.dart';
 
 class HomeView extends StatelessWidget {
   final HomeController controller = Get.put(HomeController());
@@ -28,7 +28,8 @@ class HomeView extends StatelessWidget {
     // الأصدقاء
     // FriendsView(),
     OnlineSearch(),
-    GameComingSoon(),
+    // GameComingSoon(),
+    GameOffersView(),
     NotificationsView(), // Uncomment when NotificationsPage is implemented
     WishlistView(), // Uncomment when WishlistPage is implemented
   ];

@@ -172,23 +172,29 @@ class SettingsView extends StatelessWidget {
     Widget? trailing,
     VoidCallback? onTap,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: Get.theme.colorScheme.primary),
-      title: Text(
-        title,
-        style: TextStyle(color: Get.theme.colorScheme.onSurfaceVariant),
+    // Each row gets its own (transparent) Material: the surrounding card paints
+    // a background colour, and ListTile needs a Material *inside* it for its
+    // ink splashes to remain visible.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        leading: Icon(icon, color: Get.theme.colorScheme.primary),
+        title: Text(
+          title,
+          style: TextStyle(color: Get.theme.colorScheme.onSurfaceVariant),
+        ),
+        subtitle: subtitle != null
+            ? Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Get.theme.colorScheme.onSurface.withOpacity(0.6),
+                ),
+              )
+            : null,
+        trailing: trailing,
+        onTap: onTap,
       ),
-      subtitle: subtitle != null
-          ? Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 12,
-                color: Get.theme.colorScheme.onSurface.withOpacity(0.6),
-              ),
-            )
-          : null,
-      trailing: trailing,
-      onTap: onTap,
     );
   }
 

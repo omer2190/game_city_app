@@ -81,8 +81,9 @@ class ResponsiveShell extends StatelessWidget {
   Widget _buildMobileLayout(BuildContext context) {
     final notificationsController = Get.find<NotificationsController>();
 
+    // The bar is opaque, so the body must not be extended behind it —
+    // otherwise the last rows/buttons of every tab end up hidden under it.
     return Scaffold(
-      extendBody: true,
       body: pages[currentIndex],
       bottomNavigationBar: _buildBottomNav(context, notificationsController),
     );
@@ -159,15 +160,26 @@ class ResponsiveShell extends StatelessWidget {
           label: 'الأصدقاء',
         ),
         // التقويم
+        // BottomNavigationBarItem(
+        //   icon: Icon(
+        //     Icons.timelapse,
+        //     size: 24,
+        //     color: currentIndex == 5
+        //         ? Theme.of(context).colorScheme.primary
+        //         : Colors.white,
+        //   ),
+        //   label: 'تقويم',
+        // ),
+        // العروض
         BottomNavigationBarItem(
           icon: Icon(
-            Icons.timelapse,
+            Icons.local_offer_rounded,
             size: 24,
-            color: currentIndex == 5
+            color: currentIndex == 6
                 ? Theme.of(context).colorScheme.primary
                 : Colors.white,
           ),
-          label: 'تقويم',
+          label: 'العروض',
         ),
       ],
     );

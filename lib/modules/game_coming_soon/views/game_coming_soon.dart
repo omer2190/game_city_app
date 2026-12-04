@@ -3,10 +3,11 @@ import 'package:game_city_app/core/values/app_dimensions.dart';
 import 'package:game_city_app/shared/header.dart';
 import 'package:game_city_app/shared/layout_mine.dart';
 import 'package:game_city_app/shared/widgets/adaptive_grid_view.dart';
+import 'package:game_city_app/shared/widgets/game_card.dart';
 import 'package:get/get.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/game_coming_soon_controller.dart';
-import '../widgets/coming_soon_card.dart';
+import '../widgets/coming_soon_footer.dart';
 
 class GameComingSoon extends StatefulWidget {
   const GameComingSoon({super.key});
@@ -76,7 +77,21 @@ class _GameComingSoonState extends State<GameComingSoon> {
                   itemCount: controller.games.length,
                   gridColumns: cols,
                   itemBuilder: (context, index) {
-                    return ComingSoonCard(game: controller.games[index]);
+                    final game = controller.games[index];
+                    return GameCard(
+                      game: game,
+                      borderRadius: 16,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      showDealBadge: true,
+                      showRating: false,
+                      showWishlistButton: true,
+                      showRemainingDays: true,
+                      footer: ComingSoonFooter(game: game),
+                      onTap: () => Get.toNamed(
+                        AppRoutes.gameDetails,
+                        arguments: {'gameId': game.id},
+                      ),
+                    );
                   },
                 );
               }),

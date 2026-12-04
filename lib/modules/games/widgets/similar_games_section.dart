@@ -1,10 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/values/app_colors.dart';
 import '../../../data/models/game_model.dart';
 import '../../../routes/app_routes.dart';
+import '../../../shared/widgets/game_card.dart';
 
 /// Horizontal list of related games shown on the details page.
 class SimilarGamesSection extends StatelessWidget {
@@ -62,138 +62,33 @@ class SimilarGamesSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: games.length,
             separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (context, index) =>
-                _SimilarGameCard(game: games[index]),
+            itemBuilder: (context, index) {
+              final game = games[index];
+              return SizedBox(
+                width: 132,
+                child: GameCard(
+                  game: game,
+                  showPrice: true,
+                  showDealBadge: true,
+                  onTap: () {
+                    final id = game.id;
+                    if (id == null || id.isEmpty) return;
+                    // `preventDuplicates` must be disabled: this widget lives
+                    // inside the game details page, so the target route is
+                    // already the current one and GetX would silently skip
+                    // the navigation (making the card look dead).
+                    Get.toNamed(
+                      AppRoutes.gameDetails,
+                      arguments: {'gameId': id},
+                      preventDuplicates: false,
+                    );
+                  },
+                ),
+              );
+            },
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SimilarGameCard extends StatelessWidget {
-  const _SimilarGameCard({required this.game});
-
-  final Game game;
-
-  @override
-  Widget build(BuildContext context) {
-    final rating = game.rating ?? game.internalRating;
-    final isAvailable = game.status != 'coming_soon';
-    final image = game.image;
-
-    return GestureDetector(
-      onTap: () {
-        final id = game.id;
-        if (id == null || id.isEmpty) return;
-        Get.toNamed(AppRoutes.gameDetails, arguments: {'gameId': id});
-      },
-      child: SizedBox(
-        width: 132,
-        height: 200,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (image != null && image.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: image,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(
-                    color: AppColors.detailsSurface,
-                    child: const Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  ),
-                  errorWidget: (_, __, ___) => _placeholder(),
-                )
-              else
-                _placeholder(),
-
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black54],
-                  ),
-                ),
-              ),
-
-              if (isAvailable)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: AppColors.detailsGreen,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-
-              if (rating != null)
-                Positioned(
-                  bottom: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.detailsYellow,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 11,
-                          color: Color(0xFF2A1548),
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: Color(0xFF2A1548),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _placeholder() {
-    return Container(
-      color: AppColors.detailsSurface,
-      child: const Icon(
-        Icons.videogame_asset_rounded,
-        color: AppColors.detailsMuted,
-        size: 34,
-      ),
     );
   }
 }

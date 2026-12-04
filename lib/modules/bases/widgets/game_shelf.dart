@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:game_city_app/shared/widgets/game_card.dart';
 
@@ -48,24 +50,39 @@ class GameShelf extends StatelessWidget {
         : 3;
 
     final spacing = width >= AppBreakpoints.mobileBreakpoint ? 12.0 : 8.0;
-    final items = games.take(columns).toList();
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        childAspectRatio: 0.63,
-        crossAxisSpacing: spacing,
-        mainAxisSpacing: spacing,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final game = items[index];
-        return GameCard(
-          game: game,
-          onTap: onGameTap == null ? null : () => onGameTap!(game),
+    // One horizontally scrollable row sized exactly like the old grid row, so
+    // every game returned by the API stays reachable (not just the first 3).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final itemWidth = availableWidth.isFinite && availableWidth > 0
+            ? math.max(
+                1.0,
+                (availableWidth - spacing * (columns - 1)) / columns,
+              )
+            : 100.0;
+        final itemHeight = itemWidth / 0.63;
+
+        return SizedBox(
+          height: itemHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: games.length,
+            separatorBuilder: (_, __) => SizedBox(width: spacing),
+            itemBuilder: (context, index) {
+              final game = games[index];
+              return SizedBox(
+                width: itemWidth,
+                child: GameCard(
+                  game: game,
+                  onTap: onGameTap == null ? null : () => onGameTap!(game),
+                ),
+              );
+            },
+          ),
         );
       },
     );

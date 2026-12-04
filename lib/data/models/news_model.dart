@@ -63,6 +63,10 @@ class News {
   final String? contentNew;
   final NewsType? newsType;
   final List<String>? images;
+
+  /// Real article publish date from the source (falls back to [createdAt] on
+  /// older records that were imported before the field existed).
+  final DateTime? publishedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final int? v;
@@ -78,6 +82,7 @@ class News {
     this.contentNew,
     this.newsType,
     this.images,
+    this.publishedAt,
     this.createdAt,
     this.updatedAt,
     this.v,
@@ -98,6 +103,9 @@ class News {
       images: json['images'] != null
           ? (json['images'] as List).map((e) => e?.toString() ?? '').toList()
           : [],
+      publishedAt: json['publishedAt'] != null
+          ? DateTime.tryParse(json['publishedAt'].toString())
+          : null,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'])
           : null,

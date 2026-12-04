@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../data/models/game_model.dart';
+import '../../../data/models/game_section_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../shared/header.dart';
 import '../../../shared/layout_mine.dart';
@@ -65,8 +66,15 @@ class _GamesHubViewState extends State<GamesHubView> {
     Get.toNamed(AppRoutes.gameDetails, arguments: {'gameId': game.id});
   }
 
-  void _navigateToSearch({required String title, String? type}) {
-    controller.enterSearchMode(title: title, type: type);
+  void _openSeeAll(GameSection section) {
+    final arguments = <String, String>{'title': section.resolvedSeeAllTitle};
+    if (section.id.isNotEmpty) {
+      arguments['sectionId'] = section.id;
+    }
+    if (section.presetKey != null && section.presetKey!.isNotEmpty) {
+      arguments['type'] = section.presetKey!;
+    }
+    Get.toNamed(AppRoutes.gamesList, arguments: arguments);
   }
 
   void _toggleSearch() {
@@ -243,64 +251,63 @@ class _GamesHubViewState extends State<GamesHubView> {
 
   // ── Sections ────────────────────────────────────────────────────────────
 
-  Widget _buildSections() {
+  Widget _buildSections(ThemeData theme) {
+    final visibleSections = controller.sections
+        .where((section) => section.games.isNotEmpty)
+        .toList();
+
     return RefreshIndicator(
       onRefresh: controller.refresh,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 100),
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          GameSectionRow(
-            title: 'مجانية الآن',
-            games: controller.giveaways,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'مجانية الآن', type: 'giveaways'),
-          ),
-          GameSectionRow(
-            title: 'عليها تخفيض',
-            games: controller.discountedGames,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () => _navigateToSearch(
-              title: 'عليها تخفيض',
-              type: 'discountedGames',
+          if (visibleSections.isEmpty)
+            _buildEmptySections(theme)
+          else
+            ...visibleSections.map(
+              (section) => GameSectionRow(
+                title: section.title,
+                games: section.games,
+                onGameTap: _navigateToDetails,
+                onSeeAll: section.hasMoreAction
+                    ? () => _openSeeAll(section)
+                    : null,
+              ),
             ),
-          ),
-          GameSectionRow(
-            title: 'مجانية دائما',
-            games: controller.freeGames,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'مجانية دائما', type: 'freeGames'),
-          ),
-          GameSectionRow(
-            title: 'صدرت حديثا',
-            games: controller.recentlyAdded,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'صدرت حديثا', type: 'recentlyAdded'),
-          ),
-          GameSectionRow(
-            title: 'الأعلى تقييماً',
-            games: controller.topRated,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'الأعلى تقييماً', type: 'topRated'),
-          ),
-          GameSectionRow(
-            title: 'الأكثر لعباً',
-            games: controller.mostPlayed,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'الأكثر لعباً', type: 'mostPlayed'),
-          ),
-          GameSectionRow(
-            title: 'ألعاب لك',
-            games: controller.forYou,
-            onGameTap: (game) => _navigateToDetails(game),
-            onSeeAll: () =>
-                _navigateToSearch(title: 'ألعاب لك', type: 'forYou'),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptySections(ThemeData theme) {
+    return SizedBox(
+      height: 420,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.dashboard_customize_outlined,
+              size: 64,
+              color: theme.colorScheme.onSurface.withOpacity(0.35),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'لا توجد قوائم متاحة حالياً',
+              style: TextStyle(
+                fontSize: 15,
+                color: theme.colorScheme.onSurface.withOpacity(0.7),
+              ),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: controller.refresh,
+              icon: const Icon(Icons.refresh),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -454,7 +461,7 @@ class _GamesHubViewState extends State<GamesHubView> {
               }
 
               // Normal mode → show sections
-              return _buildSections();
+              return _buildSections(theme);
             }),
           ),
         ],

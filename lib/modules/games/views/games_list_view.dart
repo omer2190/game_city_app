@@ -7,9 +7,9 @@ import '../../../routes/app_routes.dart';
 import '../../../shared/header.dart';
 import '../../../shared/layout_mine.dart';
 import '../../../shared/widgets/error_widget.dart' as app_error;
+import '../../../shared/widgets/game_card.dart';
 import '../../../shared/widgets/loading_widget.dart';
 import '../controllers/games_list_controller.dart';
-import '../../bases/widgets/game_poster_card.dart';
 
 /// Dedicated paginated games page opened by the dashboard "عرض المزيد"
 /// buttons (free giveaways, offers, suggested games).
@@ -145,9 +145,12 @@ class _GamesListViewState extends State<GamesListView> {
                       );
                     }
                     final game = controller.games[index];
-                    return GamePosterCard(
+                    return GameCard(
                       game: game,
                       onTap: () => _openGame(game),
+                      showPrice: true,
+                      showDealBadge: true,
+                      showWishlistButton: true,
                     );
                   },
                 ),

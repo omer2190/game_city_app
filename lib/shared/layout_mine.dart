@@ -36,29 +36,34 @@ class LayoutMine extends StatelessWidget {
       appBar: showAppBar ? myAppBar(context) : null,
       body: Stack(
         children: [
+          // Painted BEHIND the content: the old foreground fade was covering
+          // the last ~100px of every page and swallowing taps on buttons
+          // ("الشريط السفلي متلاصق مع أزرار نهاية الصفحة").
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: 100,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Theme.of(context).scaffoldBackgroundColor,
+                      Theme.of(context).scaffoldBackgroundColor.withOpacity(0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Container(
             padding:
                 padding ??
                 EdgeInsets.symmetric(horizontal: hPadding, vertical: 0),
             child: body ?? const SizedBox.shrink(),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: 100,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    Theme.of(context).scaffoldBackgroundColor,
-                    Theme.of(context).scaffoldBackgroundColor.withOpacity(0),
-                  ],
-                ),
-              ),
-            ),
           ),
         ],
       ),

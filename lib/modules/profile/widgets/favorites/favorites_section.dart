@@ -3,10 +3,11 @@ import 'package:get/get.dart';
 
 import '../../../../core/values/app_breakpoints.dart';
 import '../../../../core/values/app_dimensions.dart';
+import '../../../../data/models/game_model.dart';
 import '../../../../data/models/profile_favorite_model.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../shared/widgets/game_card.dart';
 import '../profile_section_header.dart';
-import 'favorite_game_card.dart';
 
 /// "المفضلة" section: a responsive poster grid of the user's favorite games.
 class FavoritesSection extends StatelessWidget {
@@ -69,8 +70,12 @@ class FavoritesSection extends StatelessWidget {
                 itemCount: favorites.length,
                 itemBuilder: (context, index) {
                   final favorite = favorites[index];
-                  return FavoriteGameCard(
-                    favorite: favorite,
+                  return GameCard(
+                    game: favorite.game,
+                    stateOverride: GameUserState(
+                      liked: favorite.liked,
+                      completed: favorite.completed,
+                    ),
                     onTap: () => _openGame(favorite),
                   );
                 },

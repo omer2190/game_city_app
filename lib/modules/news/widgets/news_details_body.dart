@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../core/values/app_breakpoints.dart';
 import '../../../data/models/news_model.dart';
 
@@ -12,6 +13,7 @@ class NewsDetailsBody extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDesktop = context.isDesktop;
     final horizontalPad = isDesktop ? 24.0 : 16.0;
+    final publishDate = news.publishedAt ?? news.createdAt;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,15 +66,18 @@ class NewsDetailsBody extends StatelessWidget {
               //   radius: isDesktop ? 22 : 20,
               //   backgroundColor: colorScheme.primary.withOpacity(0.1),
               // ),
-              // تاريخ النشر
-              if (news.updatedAt != null)
+              // تاريخ النشر (يوم/شهر/سنة) — وليس تاريخ آخر تحديث للخبر.
+              if (publishDate != null)
                 Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: horizontalPad,
                     vertical: 8,
                   ),
                   child: Text(
-                    news.updatedAt!.toLocal().toString().split(' ')[0],
+                    DateFormat(
+                      'dd/MM/yyyy',
+                      'en',
+                    ).format(publishDate.toLocal()),
                     style: TextStyle(
                       color: colorScheme.onSurfaceVariant,
                       fontSize: isDesktop ? 13 : 12,
