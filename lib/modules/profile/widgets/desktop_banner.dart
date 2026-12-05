@@ -95,8 +95,6 @@ class DesktopBanner extends StatelessWidget {
               ),
             ),
           ),
-          if (actions != null)
-            Positioned(top: 12, left: 16, right: 16, child: actions!),
           Positioned(
             left: 20,
             right: 20,
@@ -138,6 +136,10 @@ class DesktopBanner extends StatelessWidget {
               ),
             ),
           ),
+          // Last so the glass buttons paint and hit-test above the identity
+          // content (same reason as in ProfileHeroHeader).
+          if (actions != null)
+            Positioned(top: 12, left: 16, right: 16, child: actions!),
         ],
       ),
     );

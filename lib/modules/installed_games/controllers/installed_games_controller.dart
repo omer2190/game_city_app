@@ -15,10 +15,10 @@ enum InstalledGameSyncStatus {
   /// Searching for it in the system right now.
   syncing,
 
-  /// Found and added to the user's "العب الآن" library.
+  /// Found and added to the user's "أكملتها" list.
   added,
 
-  /// Already exists in the "العب الآن" library.
+  /// Already exists in the "أكملتها" list.
   already,
 
   /// Advanced search started (not found immediately).
@@ -102,7 +102,7 @@ class InstalledGamesController extends GetxController {
       statuses[game.uniqueId] ?? InstalledGameSyncStatus.idle;
 
   /// For every selected game: searches for it in the system first,
-  /// then adds the found game to the user's "العب الآن" library.
+  /// then adds the found game to the user's "أكملتها" list.
   Future<void> syncSelectedToPlayNow() async {
     final toSync = games.where((g) => selected.contains(g.uniqueId)).toList();
     if (toSync.isEmpty) {
@@ -144,9 +144,9 @@ class InstalledGamesController extends GetxController {
     final status = await _searchAndSync(game);
     switch (status) {
       case InstalledGameSyncStatus.added:
-        Get.snackbar('نجاح', 'تمت إضافة "${game.name}" إلى العب الآن.');
+        Get.snackbar('نجاح', 'تمت إضافة "${game.name}" إلى أكملتها.');
       case InstalledGameSyncStatus.already:
-        Get.snackbar('تنبيه', '"${game.name}" موجودة مسبقاً في العب الآن.');
+        Get.snackbar('تنبيه', '"${game.name}" موجودة مسبقاً في أكملتها.');
       case InstalledGameSyncStatus.queued:
         Get.snackbar('جاري البحث', 'بدأنا بحثاً متقدماً عن "${game.name}".');
       case InstalledGameSyncStatus.notFound:
@@ -163,7 +163,7 @@ class InstalledGamesController extends GetxController {
   }
 
   /// 1) Searches the game in the system (`search-or-request` endpoint).
-  /// 2) If found, adds it to the user's "العب الآن" library.
+  /// 2) If found, adds it to the user's "أكملتها" list.
   Future<InstalledGameSyncStatus> _searchAndSync(
     InstalledGameModel game,
   ) async {

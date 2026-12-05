@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import '../../../core/values/level_assets.dart';
 import '../../../core/values/profile_xp_parser.dart';
-import '../../../data/models/game_model.dart';
 import '../../../data/models/profile_favorite_model.dart';
 import '../../../data/models/profile_interaction_model.dart';
 import '../../../data/models/profile_stats_model.dart';
@@ -13,15 +12,14 @@ import '../../../data/repositories/profile_repository.dart';
 import '../../../data/repositories/social_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../community/controllers/friends_controller.dart';
-import '../../wishlist/controllers/wishlist_controller.dart';
 
 /// Supplies the profile page (owner **and** visitor) with stats, favorites and
 /// the last interaction.
 ///
 /// Remote data comes from the three profile endpoints; anything missing is
-/// filled from data the app already holds (auth profile, wishlist, play-now,
-/// friends list). Nothing is ever invented — counters without a real source
-/// stay `null` and the UI hides them.
+/// filled from data the app already holds (auth profile, liked games, friends
+/// list). Nothing is ever invented — counters without a real source stay
+/// `null` and the UI hides them.
 class ProfileController extends GetxController {
   ProfileController({required this.userId, this.isOwner = false});
 
@@ -162,45 +160,25 @@ class ProfileController extends GetxController {
   // ── Favorites ────────────────────────────────────────────────────────────
 
   Future<List<ProfileFavorite>> _localFavorites(UserModel? user) async {
-    if (isOwner) return _ownerFavorites();
-    return _playNowFavorites(user);
-  }
+    // Favorites («المفضلة») are the liked games. Visitors get them from the
+    // `GET /api/users/:id/favorites` endpoint; this is only the fallback.
+    if (!isOwner) return const [];
 
-  Future<List<ProfileFavorite>> _ownerFavorites() async {
-    if (!Get.isRegistered<WishlistController>()) return const [];
-    final wishlist = Get.find<WishlistController>().wishlist;
-    if (wishlist.isEmpty) return const [];
-
-    final statuses = await _statusRepository.getMyStatuses();
-
-    return wishlist
-        .map((entry) {
-          final status = statuses[entry.game.id];
-          return ProfileFavorite.fromGame(
-            entry.game,
-            liked: status?.liked ?? false,
-            completed: status?.completed ?? false,
-            inLibrary: true,
-          );
-        })
-        .where((f) => f.game.id != null)
-        .toList();
-  }
-
-  List<ProfileFavorite> _playNowFavorites(UserModel? user) {
-    final playNow = user?.playNow;
-    if (playNow == null || playNow.isEmpty) return const [];
-
-    final games = <ProfileFavorite>[];
-    for (final item in playNow) {
-      if (item is Map) {
-        final game = Game.fromJson(Map<String, dynamic>.from(item));
-        if (game.id != null) {
-          games.add(ProfileFavorite.fromGame(game, inLibrary: true));
-        }
-      }
+    try {
+      final games = await _statusRepository.getMyLikedGames();
+      return games
+          .map(
+            (game) => ProfileFavorite.fromGame(
+              game,
+              liked: true,
+              inLibrary: game.isInPlayNow,
+            ),
+          )
+          .where((favorite) => favorite.game.id != null)
+          .toList();
+    } catch (_) {
+      return const [];
     }
-    return games;
   }
 
   // ── Last interaction ─────────────────────────────────────────────────────

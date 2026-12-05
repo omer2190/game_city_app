@@ -21,7 +21,23 @@ class WishlistView extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Header(title: 'قائمة الأمنيات', leading: BackButton()),
+          Header(
+            leading: BackButton(),
+            titleWidget: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.bookmark_rounded, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  'قائمة الأمنيات',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => controller.fetchWishlist(),

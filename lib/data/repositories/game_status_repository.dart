@@ -2,24 +2,35 @@ import '../../core/network/api_client.dart';
 import '../../core/values/api_constants.dart';
 import '../models/game_model.dart';
 
-/// حالة اللعبة بالنسبة للمستخدم الحالي: مكتملة / محبوبة.
+/// حالة اللعبة بالنسبة للمستخدم الحالي: «المفضلة» (liked) و«أكملتها» (inPlayNow).
+///
+/// `completed` حقل مرادف قديم من الباكند ويساوي `inPlayNow`.
 class GameUserStatus {
-  final bool completed;
   final bool liked;
+  final bool inPlayNow;
 
-  const GameUserStatus({this.completed = false, this.liked = false});
+  const GameUserStatus({this.liked = false, this.inPlayNow = false});
 
   factory GameUserStatus.fromJson(Map<String, dynamic> json) {
+    final rawState = json['userState'];
+    final state = rawState is Map
+        ? Map<String, dynamic>.from(rawState)
+        : const <String, dynamic>{};
+
     return GameUserStatus(
-      completed: json['completed'] == true,
-      liked: json['liked'] == true,
+      liked: json['liked'] == true || state['liked'] == true,
+      inPlayNow:
+          json['inPlayNow'] == true ||
+          state['inPlayNow'] == true ||
+          json['completed'] == true ||
+          state['completed'] == true,
     );
   }
 
-  GameUserStatus copyWith({bool? completed, bool? liked}) {
+  GameUserStatus copyWith({bool? liked, bool? inPlayNow}) {
     return GameUserStatus(
-      completed: completed ?? this.completed,
       liked: liked ?? this.liked,
+      inPlayNow: inPlayNow ?? this.inPlayNow,
     );
   }
 }
@@ -39,11 +50,11 @@ class GameStatusRepository {
     return const GameUserStatus();
   }
 
-  /// تبديل حالة واحدة (completed / liked) وتُرجع الحالة الجديدة.
-  Future<GameUserStatus> toggle(String gameId, String action) async {
+  /// تبديل «المفضلة» (liked) وتُرجع الحالة الجديدة.
+  Future<GameUserStatus> toggleLiked(String gameId) async {
     final response = await _apiClient.post(
       ApiConstants.gameStatus(gameId),
-      body: {'action': action},
+      body: {'action': 'liked'},
     );
     if (response is Map<String, dynamic> && response['success'] == true) {
       final status = response['status'];
@@ -102,9 +113,12 @@ class GameStatusRepository {
     }
   }
 
-  /// جلب الألعاب التي أكملها أو أحبّها المستخدم ككائنات لعبة كاملة.
+  /// جلب الألعاب التي أحبّها المستخدم («المفضلة») ككائنات لعبة كاملة.
+  Future<List<Game>> getMyLikedGames() => getMyGamesByStatus('liked');
+
+  /// جلب الألعاب حسب القائمة.
   ///
-  /// [type] تقبل `completed` أو `liked`.
+  /// [type] تقبل `liked` («المفضلة») أو `completed` (مرادف «أكملتها»).
   Future<List<Game>> getMyGamesByStatus(String type) async {
     final uri = Uri.parse(
       ApiConstants.myGameStatuses,
@@ -130,19 +144,11 @@ class GameStatusRepository {
     return result;
   }
 
-  /// تعيين حالة صريحة (اختياري).
-  Future<GameUserStatus> setStatus(
-    String gameId, {
-    bool? completed,
-    bool? liked,
-  }) async {
-    final body = <String, dynamic>{};
-    if (completed != null) body['completed'] = completed;
-    if (liked != null) body['liked'] = liked;
-
+  /// تعيين حالة «المفضلة» صراحةً (اختياري).
+  Future<GameUserStatus> setLiked(String gameId, {required bool liked}) async {
     final response = await _apiClient.post(
       ApiConstants.gameStatus(gameId),
-      body: body,
+      body: {'liked': liked},
     );
     if (response is Map<String, dynamic> && response['success'] == true) {
       final status = response['status'];

@@ -11,9 +11,9 @@ import '../../../shared/widgets/widgets.dart';
 import '../controllers/installed_games_controller.dart';
 
 /// Lets the user scan the device (Android/Windows) for installed games,
-/// then sync selected games to their "العب الآن" library.
+/// then sync selected games to their "أكملتها" list.
 ///
-/// Flow per game: search it in the system first, then add to "العب الآن".
+/// Flow per game: search it in the system first, then add to "أكملتها".
 ///
 /// Two layouts are provided:
 /// - Desktop / wide screens: toolbar + info bar + grid of game cards
@@ -384,7 +384,7 @@ class _InstalledGamesDesktop extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'تم العثور على $count لعبة على جهازك — اختر الألعاب لنقلها إلى مكتبة "العب الآن"، سيتم البحث عنها في النظام أولاً ثم إضافتها.',
+                'تم العثور على $count لعبة على جهازك — اختر الألعاب لنقلها إلى قائمة "أكملتها"، سيتم البحث عنها في النظام أولاً ثم إضافتها.',
                 style: TextStyle(
                   color: colorScheme.onSurface.withOpacity(0.7),
                   fontSize: 14,
@@ -431,7 +431,7 @@ class _InstalledGamesDesktop extends StatelessWidget {
                     : controller.syncSelectedToPlayNow,
                 text: count == 0
                     ? 'اختر ألعاباً للمزامنة'
-                    : 'إضافة $count لعبة إلى العب الآن',
+                    : 'إضافة $count لعبة إلى أكملتها',
                 icon: const Icon(Icons.cloud_upload_outlined),
                 isLoading: controller.isSyncing.value,
               ),
@@ -530,7 +530,7 @@ class _InstalledGamesMobile extends StatelessWidget {
               if (count > 0) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'اختر الألعاب التي تريد نقلها إلى مكتبة "العب الآن" — سيتم البحث عنها في النظام أولاً ثم إضافتها.',
+                  'اختر الألعاب التي تريد نقلها إلى قائمة "أكملتها" — سيتم البحث عنها في النظام أولاً ثم إضافتها.',
                   style: TextStyle(
                     color: colorScheme.onSurface.withOpacity(0.5),
                     fontSize: 12,
@@ -677,7 +677,7 @@ class _InstalledGamesMobile extends StatelessWidget {
           onPressed: controller.isSyncing.value
               ? null
               : () => controller.syncSingleGame(game),
-          tooltip: 'إضافة إلى العب الآن',
+          tooltip: 'إضافة إلى أكملتها',
           icon: const Icon(Icons.playlist_add),
           color: Theme.of(context).colorScheme.primary,
         );
@@ -711,7 +711,7 @@ class _InstalledGamesMobile extends StatelessWidget {
                     : controller.syncSelectedToPlayNow,
                 text: count == 0
                     ? 'اختر ألعاباً للمزامنة'
-                    : 'إضافة $count لعبة إلى العب الآن',
+                    : 'إضافة $count لعبة إلى أكملتها',
                 icon: const Icon(Icons.cloud_upload_outlined),
                 isLoading: controller.isSyncing.value,
               ),
@@ -852,7 +852,7 @@ class _DesktopCardAction extends StatelessWidget {
                 ? null
                 : () => controller.syncSingleGame(game),
             icon: const Icon(Icons.playlist_add, size: 18),
-            label: const Text('إضافة إلى العب الآن'),
+            label: const Text('إضافة إلى أكملتها'),
             style: OutlinedButton.styleFrom(
               foregroundColor: colorScheme.primary,
               side: BorderSide(color: colorScheme.primary.withOpacity(0.6)),

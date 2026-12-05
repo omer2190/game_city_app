@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_city_app/data/models/game_model.dart';
 import 'package:game_city_app/modules/game_coming_soon/widgets/coming_soon_footer.dart';
 import 'package:game_city_app/shared/widgets/game_card.dart';
+import 'package:game_city_app/shared/widgets/game_state_badges.dart';
 
 void main() {
   Future<void> pumpCard(WidgetTester tester, Widget card) {
@@ -19,6 +20,13 @@ void main() {
     id: 'g1',
     title: title,
     deal: GameDeal(price: 9.99, regularPrice: 19.99, cut: 50),
+  );
+
+  /// Looks for an icon inside the membership chips only: the cover fallback
+  /// draws a gamepad icon too.
+  Finder chipIcon(IconData icon) => find.descendant(
+    of: find.byType(GameStateBadges),
+    matching: find.byIcon(icon),
   );
 
   group('GameCard', () {
@@ -72,12 +80,55 @@ void main() {
         tester,
         GameCard(
           game: paidGame(),
-          stateOverride: const GameUserState(liked: true, completed: true),
+          stateOverride: const GameUserState(
+            inPlayNow: true,
+            inWishlist: true,
+            liked: true,
+          ),
         ),
       );
 
-      expect(find.byIcon(Icons.favorite_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle_sharp), findsOneWidget);
+      expect(chipIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(chipIcon(Icons.favorite), findsOneWidget);
+      expect(chipIcon(Icons.check_circle_rounded), findsOneWidget);
+      // Only the flags that are on are drawn.
+      expect(chipIcon(Icons.sports_esports_rounded), findsNothing);
+    });
+
+    testWidgets('a single flag draws a single chip', (tester) async {
+      await pumpCard(
+        tester,
+        GameCard(
+          game: paidGame(),
+          stateOverride: const GameUserState(inWishlist: true),
+        ),
+      );
+
+      expect(chipIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(chipIcon(Icons.favorite), findsNothing);
+      expect(chipIcon(Icons.check_circle_rounded), findsNothing);
+      expect(chipIcon(Icons.sports_esports_rounded), findsNothing);
+    });
+
+    testWidgets('rich mode draws the membership chips too', (tester) async {
+      // Regression: rich cards (games list, catalogue, coming soon, news)
+      // computed `hasBadges` but never rendered it, so the same game showed
+      // its lists on the home shelves and nowhere else.
+      await pumpCard(
+        tester,
+        GameCard(
+          game: paidGame(),
+          showTitle: true,
+          showPrice: true,
+          showDealBadge: true,
+          stateOverride: const GameUserState(inPlayNow: true, inWishlist: true),
+        ),
+      );
+
+      expect(chipIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(chipIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(chipIcon(Icons.favorite), findsNothing);
+      expect(chipIcon(Icons.sports_esports_rounded), findsNothing);
     });
 
     testWidgets('rich mode shows the rating when available', (tester) async {

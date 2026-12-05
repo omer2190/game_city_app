@@ -27,7 +27,7 @@ class ProfilePlayNowSection extends StatelessWidget {
             children: [
               if (!isDesktop)
                 Text(
-                  'يلعب الآن',
+                  'أكملتها',
                   style: TextStyle(
                     color: colorScheme.onSurface,
                     fontSize: 16,
@@ -44,7 +44,7 @@ class ProfilePlayNowSection extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () =>
-                    Get.toNamed(AppRoutes.myGames, arguments: {'tab': 0}),
+                    Get.toNamed(AppRoutes.myGames, arguments: {'tab': 2}),
                 child: const Text('عرض الكل'),
               ),
               if (isDesktop)

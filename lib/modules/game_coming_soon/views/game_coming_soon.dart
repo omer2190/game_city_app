@@ -53,7 +53,7 @@ class _GameComingSoonState extends State<GameComingSoon> {
           Header(
             title: 'التقويم',
             trailing: IconButton(
-              icon: const Icon(Icons.favorite, color: Colors.red),
+              icon: const Icon(Icons.bookmark_rounded, color: Colors.amber),
               onPressed: () => Get.toNamed(AppRoutes.wishlist),
             ),
           ),

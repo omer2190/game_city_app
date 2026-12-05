@@ -47,10 +47,9 @@ class DesktopSidebar extends StatelessWidget {
     _SidebarTab(icon: Icons.newspaper_rounded, label: 'أخبار'),
     _SidebarTab(icon: Icons.sports_esports_rounded, label: 'ألعاب'),
     _SidebarTab(icon: Icons.people_alt_outlined, label: 'الأصدقاء'),
-    _SidebarTab(icon: Icons.timelapse_rounded, label: 'تقويم'),
     _SidebarTab(icon: Icons.local_offer_rounded, label: 'العروض'),
     _SidebarTab(icon: Icons.notifications_rounded, label: 'الإشعارات'),
-    _SidebarTab(icon: Icons.favorite_rounded, label: 'قائمة الأمنيات'),
+    _SidebarTab(icon: Icons.bookmark_rounded, label: 'قائمة الأمنيات'),
   ];
 
   @override

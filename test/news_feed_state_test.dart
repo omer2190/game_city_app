@@ -63,7 +63,7 @@ void main() {
       expect(news.match, isNotNull);
       expect(news.match!.primaryGameTitle, 'Grand Theft Auto V');
       expect(news.match!.reasonKey, 'play_now');
-      expect(news.match!.reasonLabel, 'تلعبها الآن');
+      expect(news.match!.reasonLabel, 'في أكملتها');
       expect(news.match!.hasContent, isTrue);
     });
 

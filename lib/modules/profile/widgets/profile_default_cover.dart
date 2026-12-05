@@ -73,29 +73,38 @@ class ProfileDefaultCover extends StatelessWidget {
             ),
           ),
           if (showBrand)
-            Align(
-              alignment: alignment,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SvgPicture.asset(
-                    'assets/images/logo.svg',
-                    width: logoSize,
-                    height: logoSize,
-                    color: cs.primary.withOpacity(0.55),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // The cover shrinks while the hero header collapses; drop the
+                // watermark before its column runs out of room.
+                if (constraints.maxHeight < logoSize + 24) {
+                  return const SizedBox.shrink();
+                }
+                return Align(
+                  alignment: alignment,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/images/logo.svg',
+                        width: logoSize,
+                        height: logoSize,
+                        color: cs.primary.withOpacity(0.55),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Gaming City',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.28),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 3.5,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Gaming City',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.28),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 3.5,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
         ],
       ),

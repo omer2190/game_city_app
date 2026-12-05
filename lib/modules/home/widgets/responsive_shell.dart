@@ -175,7 +175,7 @@ class ResponsiveShell extends StatelessWidget {
           icon: Icon(
             Icons.local_offer_rounded,
             size: 24,
-            color: currentIndex == 6
+            color: currentIndex == 5
                 ? Theme.of(context).colorScheme.primary
                 : Colors.white,
           ),

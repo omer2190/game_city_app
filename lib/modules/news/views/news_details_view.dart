@@ -4,6 +4,7 @@ import 'package:game_city_app/modules/news/widgets/news_details_body.dart';
 import 'package:game_city_app/modules/news/widgets/news_details_comments.dart';
 import 'package:game_city_app/modules/news/widgets/news_details_header.dart';
 import 'package:game_city_app/modules/news/widgets/news_details_info.dart';
+import 'package:game_city_app/modules/news/widgets/news_like_pill.dart';
 import 'package:game_city_app/shared/layout_mine.dart';
 import 'package:game_city_app/shared/header.dart';
 import 'package:get/get.dart';
@@ -234,6 +235,8 @@ class _NewsDetailsViewState extends State<NewsDetailsView> {
                           controller: controller,
                         ),
                         NewsDetailsBody(news: displayNews),
+                        // Desktop used to omit the like control entirely.
+                        LikeArea(news: displayNews, controller: controller),
                       ],
                     ),
                   ),
@@ -265,6 +268,10 @@ class _NewsDetailsViewState extends State<NewsDetailsView> {
   }
 }
 
+/// Like control of the news article.
+///
+/// Binds the shared [NewsLikePill] to the controller. The pill itself draws the
+/// icon, the counter and the label in one colour so they never clash.
 class LikeArea extends StatelessWidget {
   const LikeArea({super.key, required this.news, required this.controller});
 
@@ -273,69 +280,24 @@ class LikeArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     final isDesktop = context.isDesktop;
+    final newsId = news.id;
+
+    if (newsId == null || newsId.isEmpty) return const SizedBox.shrink();
+
     final horizontalPad = isDesktop ? 24.0 : 16.0;
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-      child: Row(
-        children: [
-          const Spacer(),
-          Obx(
-            () => Text(
-              '${controller.likesCount.value}',
-              style: TextStyle(
-                color: colorScheme.primary,
-                fontSize: isDesktop ? 22 : 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+      padding: EdgeInsets.fromLTRB(horizontalPad, 4, horizontalPad, 10),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Obx(
+          () => NewsLikePill(
+            liked: controller.isLiked.value,
+            count: controller.likesCount.value,
+            onTap: () => controller.toggleLike(newsId),
           ),
-          Obx(
-            () => TextButton.icon(
-              icon: Icon(
-                controller.isLiked.value
-                    ? Icons.thumb_up_alt_rounded
-                    : Icons.thumb_up_alt_outlined,
-                color: controller.isLiked.value
-                    ? colorScheme.primary
-                    : colorScheme.onSurface.withOpacity(0.5),
-                size: isDesktop ? 30 : 28,
-              ),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                backgroundColor: controller.isLiked.value
-                    ? Colors.transparent
-                    : colorScheme.primary.withOpacity(0.1),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () => controller.toggleLike(news.id!),
-              label: controller.isLiked.value
-                  ? Text(
-                      'إلغاء الإعجاب',
-                      style: TextStyle(
-                        color: colorScheme.primary,
-                        fontSize: isDesktop ? 16 : 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    )
-                  : Text(
-                      'أعجبني',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withOpacity(0.7),
-                        fontSize: isDesktop ? 16 : 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

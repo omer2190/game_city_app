@@ -1,9 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../data/models/game_model.dart';
-import '../../modules/games/controllers/game_membership_controller.dart';
 import 'game_state_badges.dart';
 
 /// The single game tile used by every screen in the app.
@@ -47,7 +45,8 @@ class GameCard extends StatefulWidget {
   /// Draws the free / discount / coming-soon badge in the top corner.
   final bool showDealBadge;
 
-  /// Draws the wishlist toggle. Requires a signed-in membership controller.
+  /// Kept for source compatibility with older call sites: the wishlist toggle
+  /// moved to the shared [GameStateBadges] row plus each screen's own buttons.
   final bool showWishlistButton;
 
   /// Draws the liked / wishlist / completed chips.
@@ -116,13 +115,6 @@ class _GameCardState extends State<GameCard> {
     final rating = _game.rating ?? _game.internalRating;
     if (rating == null || rating <= 0) return null;
     return rating;
-  }
-
-  bool get _canWishlist {
-    final id = _game.id;
-    if (!widget.showWishlistButton || id == null || id.isEmpty) return false;
-    if (!Get.isRegistered<GameMembershipController>()) return false;
-    return Get.find<GameMembershipController>().isLoggedIn;
   }
 
   /// Days left until the game shows up in the calendar.
@@ -273,10 +265,16 @@ class _GameCardState extends State<GameCard> {
             PositionedDirectional(
               top: 0,
               end: 6,
-              child: GameStateBadges(
-                gameId: _game.id,
-                size: 25,
-                state: widget.stateOverride,
+              // Several chips would overflow a narrow poster; scaling down
+              // keeps every flag visible without clipping.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.topEnd,
+                child: GameStateBadges(
+                  gameId: _game.id,
+                  size: 25,
+                  state: widget.stateOverride,
+                ),
               ),
             ),
           if (_remainingLabel != null)
@@ -296,6 +294,26 @@ class _GameCardState extends State<GameCard> {
               child: _buildRatingChip(context),
             ),
         ],
+
+        // Rich cards mark the membership at the opposite corner of the action
+        // buttons: the bottom is already used by the title, rating and price,
+        // so drawing them there would crowd the card.
+        if (_isRich && widget.showMembershipBadges)
+          PositionedDirectional(
+            top: widget.showDealBadge && _badgeLabel != null ? 30 : 6,
+            start: 6,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.topStart,
+              child: GameStateBadges(
+                gameId: _game.id,
+                size: 18,
+                spacing: 3,
+                gap: 0,
+                state: widget.stateOverride,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -329,14 +347,8 @@ class _GameCardState extends State<GameCard> {
   Widget _buildRichInfo(BuildContext context) {
     final hasTitle =
         widget.showTitle && (_game.title?.trim().isNotEmpty ?? false);
-    final hasPrice = widget.showPrice && _priceText != null;
     final hasRating = widget.showRating && _rating != null;
-    final hasBadges = widget.showMembershipBadges;
     final hasRemaining = _remainingLabel != null;
-
-    if (!hasTitle && !hasPrice && !hasRating && !hasBadges && !hasRemaining) {
-      return const SizedBox.shrink();
-    }
 
     return PositionedDirectional(
       start: 8,
@@ -524,10 +536,10 @@ class _GameCardState extends State<GameCard> {
   }
 
   Widget _buildActions() {
-    final top = _canWishlist ? 34.0 : 6.0;
-
+    // Membership chips of rich cards sit at the top-start corner, so the
+    // top-end column can start at the very top.
     return PositionedDirectional(
-      top: top,
+      top: 6,
       end: 6,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -542,12 +554,6 @@ class _GameCardState extends State<GameCard> {
   }
 
   // ── Price & rating ───────────────────────────────────────────────────────
-
-  String? get _priceText {
-    final price = _game.displayPrice;
-    if (price == null || price.trim().isEmpty) return null;
-    return price;
-  }
 
   /// Draws the bottom-right overlay only for cards that opted into prices and
   /// whose game is currently free or discounted.

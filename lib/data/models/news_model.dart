@@ -147,13 +147,12 @@ class NewsMatch {
   String? get reasonLabel {
     switch (reasonKey) {
       case 'play_now':
-        return 'تلعبها الآن';
-      case 'wishlist':
-        return 'في المفضلة';
-      case 'liked':
-        return 'أحببتها';
       case 'completed':
-        return 'أكملتها';
+        return 'في أكملتها';
+      case 'wishlist':
+        return 'في قائمة الأمنيات';
+      case 'liked':
+        return 'في المفضلة';
       case 'genre':
         return genres.isNotEmpty ? genres.first : 'اهتماماتك';
       default:

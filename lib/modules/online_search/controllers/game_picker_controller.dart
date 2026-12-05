@@ -3,42 +3,38 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../../data/models/game_model.dart';
-import '../../../data/repositories/game_status_repository.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../../games/controllers/game_membership_controller.dart';
 
 /// The lists the player-search game picker can browse.
-enum GamePickerSource { myGames, library, playNow, wishlist, liked, completed }
+enum GamePickerSource { myGames, library, wishlist, liked, completed }
 
 extension GamePickerSourceLabel on GamePickerSource {
   String get label => switch (this) {
     GamePickerSource.myGames => 'ألعابي',
     GamePickerSource.library => 'المكتبة',
-    GamePickerSource.playNow => 'العب الآن',
-    GamePickerSource.wishlist => 'المفضلة',
-    GamePickerSource.liked => 'أحببتها',
-    GamePickerSource.completed => 'المكتملة',
+    GamePickerSource.wishlist => 'قائمة الأمنيات',
+    GamePickerSource.liked => 'المفضلة',
+    GamePickerSource.completed => 'أكملتها',
   };
 
   String get emptyMessage => switch (this) {
     GamePickerSource.myGames =>
-      'لم تضف أي ألعاب بعد.\nأضف ألعاباً إلى «العب الآن» أو «المفضلة» أو «أحببتها» أو «المكتملة».',
+      'لم تضف أي ألعاب بعد.\nأضف ألعاباً إلى «قائمة الأمنيات» أو «المفضلة» أو «أكملتها».',
     GamePickerSource.library => 'لا توجد ألعاب مطابقة',
-    GamePickerSource.playNow => 'لا توجد ألعاب في «العب الآن» بعد.',
-    GamePickerSource.wishlist => 'لا توجد ألعاب في «المفضلة» بعد.',
-    GamePickerSource.liked => 'لم تحبّ أي لعبة بعد.',
-    GamePickerSource.completed => 'لا توجد ألعاب مكتملة بعد.',
+    GamePickerSource.wishlist => 'لا توجد ألعاب في «قائمة الأمنيات» بعد.',
+    GamePickerSource.liked => 'لا توجد ألعاب في «المفضلة» بعد.',
+    GamePickerSource.completed => 'لا توجد ألعاب في «أكملتها» بعد.',
   };
 }
 
 /// Game selector used by the player search page.
 ///
-/// The first tabs show the games the user already added («ألعابي», «العب الآن»,
-/// «المفضلة», «أحببتها», «المكتملة»), and the last tab browses the full
+/// The first tabs show the games the user already added («ألعابي», «قائمة
+/// الأمنيات», «المفضلة», «أكملتها»), and the last tab browses the full
 /// library with pagination.
 class GamePickerController extends GetxController {
   final GamesRepository _repository = GamesRepository();
-  final GameStatusRepository _statusRepository = GameStatusRepository();
 
   static const int _pageSize = 20;
 
@@ -163,7 +159,7 @@ class GamePickerController extends GetxController {
     }
   }
 
-  // ── User-added games (play now / wishlist / liked / completed) ──────────
+  // ── User-added games (wishlist / favorites / completed) ────────────────
 
   Future<void> _loadUserGames() async {
     isLoading.value = true;
@@ -176,24 +172,16 @@ class GamePickerController extends GetxController {
       final lists = <List<Game>>[];
 
       if (source.value == GamePickerSource.myGames ||
-          source.value == GamePickerSource.playNow) {
-        lists.add(await _safe(playNowGames));
-      }
-      if (source.value == GamePickerSource.myGames ||
           source.value == GamePickerSource.wishlist) {
         lists.add(await _safe(wishlistGames));
       }
       if (source.value == GamePickerSource.myGames ||
           source.value == GamePickerSource.liked) {
-        lists.add(
-          await _safe(() => _statusRepository.getMyGamesByStatus('liked')),
-        );
+        lists.add(await _safe(likedGames));
       }
       if (source.value == GamePickerSource.myGames ||
           source.value == GamePickerSource.completed) {
-        lists.add(
-          await _safe(() => _statusRepository.getMyGamesByStatus('completed')),
-        );
+        lists.add(await _safe(completedGames));
       }
 
       _userGamesAll = _dedupe(lists.expand((list) => list));
@@ -205,8 +193,8 @@ class GamePickerController extends GetxController {
     }
   }
 
-  /// «العب الآن» games from the shared membership controller.
-  Future<List<Game>> playNowGames() async {
+  /// «أكملتها» games from the shared membership controller.
+  Future<List<Game>> completedGames() async {
     final membership = _membership;
     if (membership == null) return const [];
     if (membership.playNowGames.isEmpty) {
@@ -216,6 +204,16 @@ class GamePickerController extends GetxController {
   }
 
   /// «المفضلة» games from the shared membership controller.
+  Future<List<Game>> likedGames() async {
+    final membership = _membership;
+    if (membership == null) return const [];
+    if (membership.likedGames.isEmpty) {
+      await membership.refreshLiked();
+    }
+    return membership.likedGames.toList();
+  }
+
+  /// «قائمة الأمنيات» games from the shared membership controller.
   Future<List<Game>> wishlistGames() async {
     final membership = _membership;
     if (membership == null) return const [];

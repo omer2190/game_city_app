@@ -34,7 +34,7 @@ class Game {
   ///
   /// Comes from the backend whenever a token is sent (`userState`), and is
   /// `null` for anonymous users. Use [isInPlayNow] / [isInWishlist] /
-  /// [isLiked] / [isCompleted] instead of reading it directly.
+  /// [isLiked] instead of reading it directly.
   final GameUserState? userState;
 
   final String? createdAt;
@@ -137,7 +137,6 @@ class Game {
   bool get isInPlayNow => userState?.inPlayNow == true;
   bool get isInWishlist => userState?.inWishlist == true;
   bool get isLiked => userState?.liked == true;
-  bool get isCompleted => userState?.completed == true;
 
   /// Returns a copy with a new membership state (used for optimistic updates).
   Game copyWithUserState(GameUserState? state) {
@@ -480,51 +479,42 @@ class GameDeal {
 
 /// Membership flags of one game for the signed-in user.
 ///
-/// Mirrors `userState` from the backend:
-/// - [inPlayNow]  · the game is in the "العب الآن" library
-/// - [inWishlist] · the game is in the wishlist (المفضلة)
-/// - [liked]      · the user pressed "أحببت"
-/// - [completed]  · the user pressed "مكتملة"
+/// Mirrors `userState` from the backend. Exactly three lists are supported:
+/// - [inPlayNow]  · the game is in «أكملتها» (merged with the old play-now)
+/// - [inWishlist] · the game is in «قائمة الأمنيات» (bookmark)
+/// - [liked]      · the game is in «المفضلة» (heart)
 class GameUserState {
   const GameUserState({
     this.inPlayNow = false,
     this.inWishlist = false,
     this.liked = false,
-    this.completed = false,
   });
 
   final bool inPlayNow;
   final bool inWishlist;
   final bool liked;
-  final bool completed;
 
   static const GameUserState empty = GameUserState();
 
-  bool get isEmpty => !inPlayNow && !inWishlist && !liked && !completed;
+  bool get isEmpty => !inPlayNow && !inWishlist && !liked;
   bool get hasAny => !isEmpty;
 
   factory GameUserState.fromJson(Object? raw) {
     if (raw is! Map) return empty;
     final json = Map<String, dynamic>.from(raw);
     return GameUserState(
-      inPlayNow: json['inPlayNow'] == true,
+      // `completed` is the deprecated backend alias of the merged list.
+      inPlayNow: json['inPlayNow'] == true || json['completed'] == true,
       inWishlist: json['inWishlist'] == true,
       liked: json['liked'] == true,
-      completed: json['completed'] == true,
     );
   }
 
-  GameUserState copyWith({
-    bool? inPlayNow,
-    bool? inWishlist,
-    bool? liked,
-    bool? completed,
-  }) {
+  GameUserState copyWith({bool? inPlayNow, bool? inWishlist, bool? liked}) {
     return GameUserState(
       inPlayNow: inPlayNow ?? this.inPlayNow,
       inWishlist: inWishlist ?? this.inWishlist,
       liked: liked ?? this.liked,
-      completed: completed ?? this.completed,
     );
   }
 
@@ -532,11 +522,10 @@ class GameUserState {
     'inPlayNow': inPlayNow,
     'inWishlist': inWishlist,
     'liked': liked,
-    'completed': completed,
   };
 
   @override
   String toString() =>
       'GameUserState(playNow: $inPlayNow, wishlist: $inWishlist, '
-      'liked: $liked, completed: $completed)';
+      'liked: $liked)';
 }

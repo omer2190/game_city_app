@@ -14,8 +14,10 @@ import 'profile_xp_bar.dart';
 /// Collapsing profile header: cover image, glass action bar, avatar, identity,
 /// bio card, XP bar and the two counters.
 ///
-/// The identity area is bottom-anchored and clipped while the header collapses,
-/// so nothing overflows once the toolbar height is reached.
+/// The avatar is always centred on the cover's bottom edge: the cover is sized
+/// from the height of everything below it, so the alignment holds with or
+/// without a bio and as the counters grow. While the header collapses the
+/// identity fades out and is clipped instead of overflowing.
 class ProfileHeroHeader extends StatelessWidget {
   const ProfileHeroHeader({
     super.key,
@@ -38,6 +40,7 @@ class ProfileHeroHeader extends StatelessWidget {
     this.bottom,
     this.onBioEdit,
     this.expandedHeight = 580,
+    this.avatarRadius = 44,
   });
 
   final Widget avatar;
@@ -70,6 +73,10 @@ class ProfileHeroHeader extends StatelessWidget {
   final VoidCallback? onBioEdit;
 
   final double expandedHeight;
+
+  /// Half the height of [avatar]. The cover is cut exactly at this distance
+  /// from the identity's top, which puts the avatar's centre on its edge.
+  final double avatarRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -114,78 +121,52 @@ class ProfileHeroHeader extends StatelessWidget {
                 ? 1.0
                 : ((constraints.maxHeight - collapsed) / span).clamp(0.0, 1.0);
 
-            // Cover height is capped by the current header height, so the
-            // column never overflows while the app bar collapses.
-            final coverHeight = math.min(250.0, constraints.maxHeight);
-
-            return Stack(
-              // fit: StackFit.expand,
-              clipBehavior: Clip.hardEdge,
-              children: [
-                SizedBox(
-                  child: Column(
-                    children: [
-                      _buildCover(cs, coverHeight),
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topRight,
-                              end: Alignment.bottomLeft,
-                              colors: [
-                                accent,
-                                theme.scaffoldBackgroundColor,
-                                // theme.scaffoldBackgroundColor,
-                              ],
-                              stops: [0.0, 0.5],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+            return ClipRect(
+              child: CustomMultiChildLayout(
+                delegate: _HeroBackgroundLayout(
+                  topInset: topInset,
+                  avatarRadius: avatarRadius,
+                  maxCoverHeight: _kMaxCoverHeight,
                 ),
-
-                // Top scrim keeps the glass buttons readable.
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: topInset + 96,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.5),
-                          Colors.transparent,
-                        ],
+                children: [
+                  // Painted back to front.
+                  LayoutId(
+                    id: _HeroSlot.gradient,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [accent, theme.scaffoldBackgroundColor],
+                          stops: const [0.0, 0.5],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (actions != null)
-                  Positioned(
-                    top: topInset + 6,
-                    left: 12,
-                    right: 12,
-                    child: actions!,
+                  LayoutId(id: _HeroSlot.cover, child: _buildCover(cs)),
+
+                  // Top scrim keeps the glass buttons readable.
+                  LayoutId(
+                    id: _HeroSlot.scrim,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.5),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                // Bounded by `top` + `bottom` so the content never receives an
-                // unbounded height (which would break layout while collapsing).
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  top: 0,
-                  bottom: 30,
-                  // Reversed + non-scrollable keeps the content bottom-anchored
-                  // and clips it instead of overflowing when an expanded bio
-                  // (or a very short viewport) makes it taller than the header.
-                  child: SingleChildScrollView(
-                    reverse: true,
-                    primary: false,
-                    physics: const NeverScrollableScrollPhysics(),
+
+                  // Declared before the action row so the glass buttons paint
+                  // and hit-test above it: the content contains a scrollable
+                  // bio card whose gesture detector is opaque.
+                  LayoutId(
+                    id: _HeroSlot.identity,
                     child: Opacity(
                       opacity: ratio,
                       child: Column(
@@ -231,8 +212,11 @@ class ProfileHeroHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-              ],
+
+                  if (actions != null)
+                    LayoutId(id: _HeroSlot.actions, child: actions!),
+                ],
+              ),
             );
           },
         ),
@@ -240,9 +224,9 @@ class ProfileHeroHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildCover(ColorScheme cs, double height) {
+  Widget _buildCover(ColorScheme cs) {
     final url = coverUrl;
-    final Widget content = url == null || url.trim().isEmpty
+    return url == null || url.trim().isEmpty
         ? _buildPlaceholder(cs)
         : CachedNetworkImage(
             imageUrl: url,
@@ -251,8 +235,6 @@ class ProfileHeroHeader extends StatelessWidget {
             placeholder: (_, __) => _buildPlaceholder(cs),
             errorWidget: (_, __, ___) => _buildPlaceholder(cs),
           );
-
-    return SizedBox(height: height, child: content);
   }
 
   Widget _buildPlaceholder(ColorScheme cs) {
@@ -315,4 +297,98 @@ class _CoverAccentBuilderState extends State<_CoverAccentBuilder> {
   @override
   Widget build(BuildContext context) =>
       widget.builder(context, _accent ?? widget.fallback);
+}
+
+/// Maximum cover height in the expanded header.
+const double _kMaxCoverHeight = 250;
+
+/// Children of the hero background, painted in declaration order.
+enum _HeroSlot { gradient, cover, scrim, identity, actions }
+
+/// Positions the hero layers so that the avatar's centre always sits on the
+/// cover's bottom edge.
+///
+/// The identity content is measured first: its height decides the cover
+/// height, so a profile with a long bio, a full counter row or extra bottom
+/// actions simply gets a shorter cover instead of pushing the avatar off the
+/// edge or clipping the content. While the header collapses the available
+/// height shrinks, which keeps the avatar on the (shrinking) cover edge.
+class _HeroBackgroundLayout extends MultiChildLayoutDelegate {
+  _HeroBackgroundLayout({
+    required this.topInset,
+    required this.avatarRadius,
+    required this.maxCoverHeight,
+  });
+
+  final double topInset;
+  final double avatarRadius;
+  final double maxCoverHeight;
+
+  static const double _horizontalPadding = 16;
+  static const double _actionsInset = 12;
+  static const double _bottomPadding = 24;
+
+  @override
+  void performLayout(Size size) {
+    final width = size.width;
+    final height = size.height;
+    final contentWidth = math.max(0.0, width - _horizontalPadding * 2);
+
+    // Measure the identity block first: the cover height depends on it.
+    final identitySize = layoutChild(
+      _HeroSlot.identity,
+      BoxConstraints(maxWidth: contentWidth),
+    );
+
+    // The cover ends where the avatar is centred. Shrink it when the content
+    // below does not fit, so nothing is cut off at the bottom.
+    final allowedCenter =
+        height - _bottomPadding - identitySize.height + avatarRadius;
+    final maxCenter = math.min(maxCoverHeight, height);
+    final minCenter = math.min(avatarRadius, maxCenter);
+    final avatarCenterY = allowedCenter.clamp(minCenter, maxCenter);
+
+    layoutChild(
+      _HeroSlot.cover,
+      BoxConstraints.tightFor(width: width, height: avatarCenterY),
+    );
+    positionChild(_HeroSlot.cover, Offset.zero);
+
+    final gradientHeight = math.max(0.0, height - avatarCenterY);
+    layoutChild(
+      _HeroSlot.gradient,
+      BoxConstraints.tightFor(width: width, height: gradientHeight),
+    );
+    positionChild(_HeroSlot.gradient, Offset(0, avatarCenterY));
+
+    final scrimHeight = math.min(height, topInset + 96);
+    layoutChild(
+      _HeroSlot.scrim,
+      BoxConstraints.tightFor(width: width, height: scrimHeight),
+    );
+    positionChild(_HeroSlot.scrim, Offset.zero);
+
+    positionChild(
+      _HeroSlot.identity,
+      Offset(_horizontalPadding, avatarCenterY - avatarRadius),
+    );
+
+    if (hasChild(_HeroSlot.actions)) {
+      final actionsSize = layoutChild(
+        _HeroSlot.actions,
+        BoxConstraints(maxWidth: math.max(0.0, width - _actionsInset * 2)),
+      );
+      // Keep the row reachable while the header collapses.
+      final actionsTop = (topInset + 6)
+          .clamp(0.0, math.max(0.0, height - actionsSize.height))
+          .toDouble();
+      positionChild(_HeroSlot.actions, Offset(_actionsInset, actionsTop));
+    }
+  }
+
+  @override
+  bool shouldRelayout(covariant _HeroBackgroundLayout oldDelegate) =>
+      topInset != oldDelegate.topInset ||
+      avatarRadius != oldDelegate.avatarRadius ||
+      maxCoverHeight != oldDelegate.maxCoverHeight;
 }

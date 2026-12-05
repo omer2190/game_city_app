@@ -8,15 +8,20 @@ void main() {
         'inPlayNow': true,
         'inWishlist': true,
         'liked': false,
-        'completed': true,
       });
 
       expect(state.inPlayNow, isTrue);
       expect(state.inWishlist, isTrue);
       expect(state.liked, isFalse);
-      expect(state.completed, isTrue);
       expect(state.hasAny, isTrue);
       expect(state.isEmpty, isFalse);
+    });
+
+    test('treats the legacy completed flag as inPlayNow', () {
+      final state = GameUserState.fromJson({'completed': true});
+
+      expect(state.inPlayNow, isTrue);
+      expect(state.hasAny, isTrue);
     });
 
     test('defaults to empty for missing or invalid input', () {
@@ -33,7 +38,6 @@ void main() {
       expect(next.inPlayNow, isTrue);
       expect(next.liked, isTrue);
       expect(next.inWishlist, isFalse);
-      expect(next.completed, isFalse);
     });
 
     test('round-trips through toJson', () {
@@ -41,7 +45,6 @@ void main() {
         inPlayNow: true,
         inWishlist: false,
         liked: true,
-        completed: true,
       );
 
       final parsed = GameUserState.fromJson(state.toJson());
@@ -49,7 +52,6 @@ void main() {
       expect(parsed.inPlayNow, isTrue);
       expect(parsed.inWishlist, isFalse);
       expect(parsed.liked, isTrue);
-      expect(parsed.completed, isTrue);
     });
   });
 
@@ -58,14 +60,13 @@ void main() {
       final game = Game.fromJson({
         '_id': 'g1',
         'title': 'Test Game',
-        'userState': {'inWishlist': true, 'completed': true},
+        'userState': {'inWishlist': true, 'inPlayNow': true},
       });
 
       expect(game.id, 'g1');
       expect(game.isInWishlist, isTrue);
-      expect(game.isCompleted, isTrue);
+      expect(game.isInPlayNow, isTrue);
       expect(game.isLiked, isFalse);
-      expect(game.isInPlayNow, isFalse);
     });
 
     test('is empty when the payload has no userState', () {
@@ -75,7 +76,6 @@ void main() {
       expect(game.isInPlayNow, isFalse);
       expect(game.isInWishlist, isFalse);
       expect(game.isLiked, isFalse);
-      expect(game.isCompleted, isFalse);
     });
 
     test('copyWithUserState replaces only the membership state', () {

@@ -665,7 +665,6 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
   final GameStatusRepository _statusRepository = GameStatusRepository();
 
   bool _liked = false;
-  bool _completed = false;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -698,10 +697,9 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
       _membership?.setFlags(
         gameId,
         liked: status.liked,
-        completed: status.completed,
+        inPlayNow: status.inPlayNow,
       );
       setState(() {
-        _completed = status.completed;
         _liked = status.liked;
         _isLoading = false;
       });
@@ -710,7 +708,7 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
     }
   }
 
-  Future<void> _toggle(String action) async {
+  Future<void> _toggleLiked() async {
     final gameId = _gameId;
     if (gameId == null) {
       Get.snackbar('تنبيه', 'تعذر تحديث حالة اللعبة');
@@ -718,37 +716,33 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
     }
     if (_isSaving) return;
 
-    final previousCompleted = _completed;
     final previousLiked = _liked;
 
     // تحديث تفاؤلي فوري
     setState(() {
       _isSaving = true;
-      if (action == 'completed') _completed = !_completed;
-      if (action == 'liked') _liked = !_liked;
+      _liked = !_liked;
     });
 
     try {
-      final status = await _statusRepository.toggle(gameId, action);
+      final status = await _statusRepository.toggleLiked(gameId);
       if (!mounted) return;
       _membership?.setFlags(
         gameId,
         liked: status.liked,
-        completed: status.completed,
+        inPlayNow: status.inPlayNow,
       );
       setState(() {
-        _completed = status.completed;
         _liked = status.liked;
         _isSaving = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _completed = previousCompleted;
         _liked = previousLiked;
         _isSaving = false;
       });
-      Get.snackbar('خطأ', 'تعذر تحديث حالة اللعبة');
+      Get.snackbar('خطأ', 'تعذر تحديث المفضلة');
     }
   }
 
@@ -762,7 +756,7 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
             color: AppColors.detailsYellow,
             foreground: const Color(0xFF2B1548),
             icon: Icons.bookmark_border_rounded,
-            label: 'حفظ',
+            label: 'الأمنيات',
             onTap: () => Get.snackbar('تنبيه', 'تعذر حفظ اللعبة'),
           )
         : Obx(() {
@@ -778,7 +772,7 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
               icon: saved
                   ? Icons.bookmark_rounded
                   : Icons.bookmark_border_rounded,
-              label: 'حفظ',
+              label: 'الأمنيات',
               onTap: () {
                 if (membership != null) {
                   membership.toggleWishlist(widget.game);
@@ -791,37 +785,53 @@ class _GameActionButtonsState extends State<_GameActionButtons> {
 
     final busy = _isLoading || _isSaving;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _ActionButton(
+    final favoriteButton = _ActionButton(
+      color: AppColors.detailsRed,
+      foreground: Colors.white,
+      icon: _isLoading
+          ? Icons.hourglass_empty_rounded
+          : _liked
+          ? Icons.favorite_rounded
+          : Icons.favorite_border_rounded,
+      label: 'المفضلة',
+      onTap: busy ? null : _toggleLiked,
+    );
+
+    final completedButton = gameId == null
+        ? _ActionButton(
             color: AppColors.detailsGreen,
             foreground: Colors.white,
-            icon: _isLoading
-                ? Icons.hourglass_empty_rounded
-                : _completed
-                ? Icons.check_circle_rounded
-                : Icons.check_circle_outline_rounded,
-            label: 'مكتملة',
-            onTap: busy ? null : () => _toggle('completed'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _ActionButton(
-            color: AppColors.detailsRed,
-            foreground: Colors.white,
-            icon: _isLoading
-                ? Icons.hourglass_empty_rounded
-                : _liked
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            label: 'أحببت',
-            onTap: busy ? null : () => _toggle('liked'),
-          ),
-        ),
-        const SizedBox(width: 10),
+            icon: Icons.check_circle_outline_rounded,
+            label: 'أكملتها',
+            onTap: () => Get.snackbar('تنبيه', 'تعذر تحديث القائمة'),
+          )
+        : Obx(() {
+            final inPlayNow = membership != null
+                ? membership.stateOf(gameId).inPlayNow
+                : widget.game.isInPlayNow;
+
+            return _ActionButton(
+              color: AppColors.detailsGreen,
+              foreground: Colors.white,
+              icon: _isLoading
+                  ? Icons.hourglass_empty_rounded
+                  : inPlayNow
+                  ? Icons.check_circle_rounded
+                  : Icons.check_circle_outline_rounded,
+              label: 'أكملتها',
+              onTap: busy || membership == null
+                  ? null
+                  : () => membership.togglePlayNow(widget.game),
+            );
+          });
+
+    return Row(
+      children: [
         Expanded(child: saveButton),
+        const SizedBox(width: 10),
+        Expanded(child: favoriteButton),
+        const SizedBox(width: 10),
+        Expanded(child: completedButton),
       ],
     );
   }

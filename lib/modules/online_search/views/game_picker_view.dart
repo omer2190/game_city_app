@@ -166,7 +166,7 @@ class _GamePickerViewState extends State<GamePickerView> {
     );
   }
 
-  /// Category pills: ألعابي / المكتبة / العب الآن / المفضلة / أحببتها / المكتملة.
+  /// Category pills: ألعابي / المكتبة / قائمة الأمنيات / المفضلة / أكملتها.
   Widget _buildSourceChips() {
     final colorScheme = Theme.of(context).colorScheme;
 

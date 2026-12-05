@@ -113,8 +113,10 @@ class OwnerDesktopContent extends StatelessWidget {
                   FavoritesSection(
                     favorites: profile.favorites,
                     isLoading: profile.isLoadingFavorites.value,
-                    onEdit: () => Get.toNamed(AppRoutes.wishlist),
-                    onViewAll: () => Get.toNamed(AppRoutes.wishlist),
+                    onEdit: () =>
+                        Get.toNamed(AppRoutes.myGames, arguments: {'tab': 1}),
+                    onViewAll: () =>
+                        Get.toNamed(AppRoutes.myGames, arguments: {'tab': 1}),
                   ),
                   if (LastInteractionSection.hasData(interaction)) ...[
                     const SizedBox(height: 18),

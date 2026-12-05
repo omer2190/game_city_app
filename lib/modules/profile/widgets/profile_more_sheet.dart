@@ -158,7 +158,7 @@ class ProfileMoreSheet extends StatelessWidget {
             availableServices: notAddedServices,
           ),
           const SizedBox(height: 22),
-          const ProfileSectionHeader(title: 'يلعب الآن'),
+          const ProfileSectionHeader(title: 'أكملتها'),
           const SizedBox(height: 8),
           ProfilePlayNowSection(
             playNow: auth.userModel.value?.playNow ?? const [],
@@ -212,7 +212,7 @@ class ProfileMoreSheet extends StatelessWidget {
         ],
         if (visitor.playNow != null && visitor.playNow!.isNotEmpty) ...[
           const SizedBox(height: 22),
-          const ProfileSectionHeader(title: 'يلعب الآن'),
+          const ProfileSectionHeader(title: 'أكملتها'),
           const SizedBox(height: 8),
           buildVisitorPlayNowSection(context, visitor),
         ],

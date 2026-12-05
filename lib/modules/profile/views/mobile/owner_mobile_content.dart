@@ -66,9 +66,10 @@ class OwnerMobileContent extends StatelessWidget {
                     FavoritesSection(
                       favorites: profile.favorites,
                       isLoading: profile.isLoadingFavorites.value,
-                      onEdit: () => Get.toNamed(AppRoutes.wishlist),
+                      onEdit: () =>
+                          Get.toNamed(AppRoutes.myGames, arguments: {'tab': 1}),
                       onViewAll: () =>
-                          Get.toNamed(AppRoutes.myGames, arguments: {'tab': 2}),
+                          Get.toNamed(AppRoutes.myGames, arguments: {'tab': 1}),
                     ),
                     const SizedBox(height: 22),
                     if (LastInteractionSection.hasData(interaction)) ...[

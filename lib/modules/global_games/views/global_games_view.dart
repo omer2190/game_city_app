@@ -144,7 +144,7 @@ class _GlobalGameTile extends StatelessWidget {
             color: isPlaying
                 ? Colors.redAccent
                 : Theme.of(context).colorScheme.primary,
-            tooltip: isPlaying ? 'إزالة من العب الآن' : 'إضافة إلى العب الآن',
+            tooltip: isPlaying ? 'إزالة من أكملتها' : 'إضافة إلى أكملتها',
             onTap: () {
               if (membership == null) {
                 Get.snackbar('تنبيه', 'يرجى تسجيل الدخول أولاً');

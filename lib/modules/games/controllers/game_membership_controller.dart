@@ -9,8 +9,8 @@ import '../../../data/repositories/game_status_repository.dart';
 import '../../../data/repositories/wishlist_repository.dart';
 import '../../../routes/app_routes.dart';
 
-/// Single source of truth for the per-game membership flags:
-/// «العب الآن», «المفضلة», «أحببت», «مكتملة».
+/// Single source of truth for the three per-game membership flags:
+/// «قائمة الأمنيات» (bookmark), «المفضلة» (heart), «أكملتها» (check).
 ///
 /// The backend returns a `userState` object on every game payload. This
 /// controller merges those payloads, keeps the id sets that the badges read,
@@ -22,16 +22,18 @@ class GameMembershipController extends GetxController {
   final GameStatusRepository _statusRepository = GameStatusRepository();
   final GetStorage _storage = GetStorage();
 
-  /// Full "العب الآن" library (the tab + the profile shelf).
+  /// Full «أكملتها» list (the merged play-now library).
   final playNowGames = <Game>[].obs;
 
-  /// Full wishlist (the "المفضلة" tab).
+  /// Full wishlist («قائمة الأمنيات» tab).
   final wishlistGames = <Game>[].obs;
+
+  /// Full favorites («المفضلة» tab — the liked games).
+  final likedGames = <Game>[].obs;
 
   final playNowIds = <String>{}.obs;
   final wishlistIds = <String>{}.obs;
   final likedIds = <String>{}.obs;
-  final completedIds = <String>{}.obs;
 
   final isLoading = false.obs;
   final _busy = <String>{}.obs;
@@ -58,7 +60,6 @@ class GameMembershipController extends GetxController {
       inPlayNow: playNowIds.contains(gameId),
       inWishlist: wishlistIds.contains(gameId),
       liked: likedIds.contains(gameId),
-      completed: completedIds.contains(gameId),
     );
   }
 
@@ -77,14 +78,12 @@ class GameMembershipController extends GetxController {
       changed = _sync(playNowIds, id, state.inPlayNow) || changed;
       changed = _sync(wishlistIds, id, state.inWishlist) || changed;
       changed = _sync(likedIds, id, state.liked) || changed;
-      changed = _sync(completedIds, id, state.completed) || changed;
     }
 
     if (changed) {
       playNowIds.refresh();
       wishlistIds.refresh();
       likedIds.refresh();
-      completedIds.refresh();
     }
   }
 
@@ -106,7 +105,6 @@ class GameMembershipController extends GetxController {
     bool? inPlayNow,
     bool? inWishlist,
     bool? liked,
-    bool? completed,
   }) {
     if (gameId == null || gameId.isEmpty) return;
 
@@ -120,15 +118,11 @@ class GameMembershipController extends GetxController {
     if (liked != null) {
       changed = _sync(likedIds, gameId, liked) || changed;
     }
-    if (completed != null) {
-      changed = _sync(completedIds, gameId, completed) || changed;
-    }
 
     if (changed) {
       playNowIds.refresh();
       wishlistIds.refresh();
       likedIds.refresh();
-      completedIds.refresh();
     }
   }
 
@@ -136,13 +130,17 @@ class GameMembershipController extends GetxController {
   /// removed entry disappears from the badges too).
   void applyAuthoritative(Iterable<Game> games, GameListKind kind) {
     final list = games.toList();
+    final ids = list.map((g) => g.id).whereType<String>();
     switch (kind) {
       case GameListKind.playNow:
         playNowGames.assignAll(list);
-        playNowIds.assignAll(list.map((g) => g.id).whereType<String>());
+        playNowIds.assignAll(ids);
       case GameListKind.wishlist:
         wishlistGames.assignAll(list);
-        wishlistIds.assignAll(list.map((g) => g.id).whereType<String>());
+        wishlistIds.assignAll(ids);
+      case GameListKind.liked:
+        likedGames.assignAll(list);
+        likedIds.assignAll(ids);
     }
   }
 
@@ -155,11 +153,7 @@ class GameMembershipController extends GetxController {
 
     isLoading.value = true;
     try {
-      await Future.wait([
-        refreshPlayNow(),
-        refreshWishlist(),
-        refreshStatuses(),
-      ]);
+      await Future.wait([refreshPlayNow(), refreshWishlist(), refreshLiked()]);
     } finally {
       isLoading.value = false;
     }
@@ -214,18 +208,14 @@ class GameMembershipController extends GetxController {
     }
   }
 
-  Future<void> refreshStatuses() async {
+  Future<void> refreshLiked() async {
     if (!isLoggedIn) return;
     try {
-      final statuses = await _statusRepository.getMyStatuses();
-      likedIds.assignAll(
-        statuses.entries.where((e) => e.value.liked).map((e) => e.key),
-      );
-      completedIds.assignAll(
-        statuses.entries.where((e) => e.value.completed).map((e) => e.key),
-      );
+      final games = await _statusRepository.getMyLikedGames();
+      likedGames.assignAll(games);
+      likedIds.assignAll(games.map((g) => g.id).whereType<String>());
     } catch (_) {
-      // Ignore.
+      // Ignore: badges fall back to the previously known state.
     }
   }
 
@@ -274,7 +264,7 @@ class GameMembershipController extends GetxController {
         playNowGames.removeWhere((g) => g.id == id);
       }
       playNowIds.refresh();
-      Get.snackbar('خطأ', 'تعذر تحديث قائمة العب الآن');
+      Get.snackbar('خطأ', 'تعذر تحديث قائمة أكملتها');
     } finally {
       _busy.remove(id);
     }
@@ -306,7 +296,7 @@ class GameMembershipController extends GetxController {
     try {
       final response = await _wishlistRepository.toggleWishlist(gameId);
       if (response['success'] != true) {
-        throw ApiException('تعذر تحديث المفضلة');
+        throw ApiException('تعذر تحديث قائمة الأمنيات');
       }
       // The backend also reports the resulting flag; trust it when present.
       final added = response['added'];
@@ -327,52 +317,49 @@ class GameMembershipController extends GetxController {
         wishlistGames.removeWhere((g) => g.id == gameId);
       }
       wishlistIds.refresh();
-      Get.snackbar('خطأ', 'تعذر تحديث المفضلة');
+      Get.snackbar('خطأ', 'تعذر تحديث قائمة الأمنيات');
     } finally {
       _busy.remove(gameId);
     }
   }
 
-  /// Toggles `liked` or `completed` for [game].
-  Future<void> toggleStatus(Game game, String action) async {
+  /// Toggles «المفضلة» (liked) for [game].
+  Future<void> toggleLiked(Game game) async {
     final id = game.id;
     if (id == null) return;
     if (!_ensureLoggedIn()) return;
     if (isBusy(id)) return;
 
-    final target = action == 'completed' ? completedIds : likedIds;
-    final wasOn = target.contains(id);
+    final wasOn = likedIds.contains(id);
     _busy.add(id);
 
     if (wasOn) {
-      target.remove(id);
+      likedIds.remove(id);
+      likedGames.removeWhere((g) => g.id == id);
     } else {
-      target.add(id);
+      likedIds.add(id);
+      if (!likedGames.any((g) => g.id == id)) {
+        likedGames.insert(0, game.copyWithUserState(stateOf(id)));
+      }
     }
-    target.refresh();
+    likedIds.refresh();
 
     try {
-      final status = await _statusRepository.toggle(id, action);
-      if (status.liked) {
+      final status = await _statusRepository.toggleLiked(id);
+      _sync(likedIds, id, status.liked);
+      _sync(playNowIds, id, status.inPlayNow);
+      if (!status.liked) likedGames.removeWhere((g) => g.id == id);
+      likedIds.refresh();
+      playNowIds.refresh();
+    } catch (_) {
+      if (wasOn) {
         likedIds.add(id);
       } else {
         likedIds.remove(id);
-      }
-      if (status.completed) {
-        completedIds.add(id);
-      } else {
-        completedIds.remove(id);
+        likedGames.removeWhere((g) => g.id == id);
       }
       likedIds.refresh();
-      completedIds.refresh();
-    } catch (_) {
-      if (wasOn) {
-        target.add(id);
-      } else {
-        target.remove(id);
-      }
-      target.refresh();
-      Get.snackbar('خطأ', 'تعذر تحديث حالة اللعبة');
+      Get.snackbar('خطأ', 'تعذر تحديث المفضلة');
     } finally {
       _busy.remove(id);
     }
@@ -382,10 +369,10 @@ class GameMembershipController extends GetxController {
   void clear() {
     playNowGames.clear();
     wishlistGames.clear();
+    likedGames.clear();
     playNowIds.clear();
     wishlistIds.clear();
     likedIds.clear();
-    completedIds.clear();
     _busy.clear();
   }
 
@@ -397,4 +384,4 @@ class GameMembershipController extends GetxController {
 }
 
 /// Which list a screen is displaying.
-enum GameListKind { playNow, wishlist }
+enum GameListKind { playNow, wishlist, liked }

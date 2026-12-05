@@ -51,6 +51,11 @@ class _NewsViewState extends State<NewsView>
 
     // Tapping a tab in the header slides to the selected page.
     _tabSyncWorker = ever<int>(controller.selectedTab, (index) {
+      // Bring the bar back: after scrolling a page down it is collapsed, and
+      // switching tabs does not emit a scroll notification on the new page,
+      // so it would stay hidden and the tabs would be unreachable.
+      _setTopBarVisible(true);
+
       if (_pageController.hasClients &&
           _pageController.page?.round() != index) {
         _pageController.animateToPage(
@@ -135,6 +140,12 @@ class _NewsViewState extends State<NewsView>
     return LayoutMine(
       body: RefreshIndicator(
         onRefresh: () async => controller.fetchNews(),
+        // The page lists live inside the PageView, one viewport below this
+        // indicator, so the default predicate (depth == 0) would only ever
+        // see the horizontal pager and pull-to-refresh would never fire.
+        notificationPredicate: (notification) =>
+            notification.depth == 1 &&
+            notification.metrics.axis == Axis.vertical,
         child: NotificationListener<ScrollNotification>(
           onNotification: _onScrollNotification,
           child: Column(
@@ -163,25 +174,13 @@ class _NewsViewState extends State<NewsView>
 
               // ── Content: swipeable pages ──────────────────────────
               Expanded(
+                // The PageView must stay mounted at all times. Swapping it
+                // for a loading widget detaches [_pageController], and the
+                // new PageView built afterwards starts again at its
+                // `initialPage` — so the header would highlight «الأخبار»
+                // while the body showed «استكشاف». Every page renders its
+                // own loading state instead.
                 child: Obx(() {
-                  final selected = controller.selectedTab.value;
-
-                  // First load of the visible news tab only. «ألعاب قادمة»
-                  // renders its own loading state inside [_buildUpcomingPage].
-                  if (selected != NewsController.upcomingTabIndex) {
-                    final active = selected == NewsController.forYouTabIndex
-                        ? controller.forYou
-                        : controller.explore;
-
-                    if (active.isLoading.value &&
-                        !active.isLoaded.value &&
-                        active.isEmpty) {
-                      return const LoadingWidget(
-                        message: 'جاري تحميل الأخبار...',
-                      );
-                    }
-                  }
-
                   // Mouse drag is enabled so desktop users can swipe too.
                   return ScrollConfiguration(
                     behavior: ScrollConfiguration.of(context).copyWith(
@@ -218,6 +217,15 @@ class _NewsViewState extends State<NewsView>
     final items = controller.sortedItems(controller.forYou);
     final loadingMore = controller.forYou.isLoadingMore.value;
 
+    // First load: show the spinner inside the page (not instead of the
+    // PageView) so the pager keeps its position and stays in sync with the
+    // selected tab.
+    if (items.isEmpty &&
+        controller.forYou.isLoading.value &&
+        !controller.forYou.isLoaded.value) {
+      return const LoadingWidget(message: 'جاري تحميل الأخبار...');
+    }
+
     if (items.isEmpty) {
       return _buildForYouEmpty(context);
     }
@@ -241,7 +249,7 @@ class _NewsViewState extends State<NewsView>
 
     if (items.isEmpty) {
       if (controller.explore.isLoading.value) {
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingWidget(message: 'جاري تحميل الأخبار...');
       }
       return _buildExploreEmpty(context);
     }
@@ -341,6 +349,7 @@ class _NewsViewState extends State<NewsView>
     bool showMatch = false,
   }) {
     return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: items.length + (showLoader ? 1 : 0),
       itemBuilder: (context, index) {
         if (index < items.length) {
@@ -363,6 +372,7 @@ class _NewsViewState extends State<NewsView>
     bool showMatch = false,
   }) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Wrap(
         spacing: 16,
         runSpacing: 16,
@@ -390,7 +400,7 @@ class _NewsViewState extends State<NewsView>
       icon: Icons.auto_awesome_outlined,
       title: 'لا توجد أخبار عن ألعابك بعد',
       subtitle:
-          'أضف ألعاباً إلى «العب الآن» أو «المفضلة» وسنعرض لك أخبارها هنا تلقائياً.',
+          'أضف ألعاباً إلى «قائمة الأمنيات» أو «المفضلة» أو «أكملتها» وسنعرض لك أخبارها هنا تلقائياً.',
       actionLabel: 'تصفح الاستكشاف',
       onAction: () => controller.selectTab(NewsController.exploreTabIndex),
     );
@@ -516,8 +526,10 @@ class _NewsViewState extends State<NewsView>
             ),
           ),
           TextButton(
-            onPressed: () =>
-                Get.toNamed(AppRoutes.myGames, arguments: {'tab': 1}),
+            onPressed: () => Get.toNamed(
+              AppRoutes.gamesList,
+              arguments: {'type': 'library', 'title': 'المكتبة'},
+            ),
             child: const Text('أضف الآن'),
           ),
         ],

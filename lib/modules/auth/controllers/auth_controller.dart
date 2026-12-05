@@ -790,7 +790,7 @@ class AuthController extends GetxController {
     }
   }
 
-  /// Refreshes the «العب الآن / المفضلة / أحببت / مكتملة» flags after auth.
+  /// Refreshes the «قائمة الأمنيات / المفضلة / أكملتها» flags after auth.
   void _syncMembership() {
     if (!Get.isRegistered<GameMembershipController>()) return;
     Get.find<GameMembershipController>().refreshAll(force: true);

@@ -72,10 +72,7 @@ class FavoritesSection extends StatelessWidget {
                   final favorite = favorites[index];
                   return GameCard(
                     game: favorite.game,
-                    stateOverride: GameUserState(
-                      liked: favorite.liked,
-                      completed: favorite.completed,
-                    ),
+                    stateOverride: GameUserState(liked: favorite.liked),
                     onTap: () => _openGame(favorite),
                   );
                 },
