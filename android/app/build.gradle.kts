@@ -42,7 +42,9 @@ android {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                // storeFile paths in key.properties are relative to android/ (rootProject),
+                // which keeps them free of non-ASCII characters (Properties.load is ISO-8859-1).
+                storeFile = keystoreProperties["storeFile"]?.let { rootProject.file(it) }
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
@@ -87,4 +89,28 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Guard: never produce a release bundle signed with the debug key.
+// Google Play rejects such an upload with "signed with the wrong key".
+if (!keystorePropertiesFile.exists()) {
+    val guardedTasks = setOf(
+        "bundleRelease",
+        "assembleRelease",
+        "packageReleaseBundle",
+        "packageRelease",
+        "signReleaseBundle",
+    )
+    tasks.configureEach {
+        if (name in guardedTasks) {
+            doFirst {
+                throw GradleException(
+                    "android/key.properties is missing, so the release build would be signed " +
+                        "with the debug key and rejected by Google Play.\n" +
+                        "Create android/key.properties with storeFile/keyAlias/storePassword/keyPassword " +
+                        "pointing to your upload keystore."
+                )
+            }
+        }
+    }
 }
