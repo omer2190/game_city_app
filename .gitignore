@@ -27,6 +27,15 @@ doc/api/
 .flutter-plugins
 .flutter-plugins-dependencies
 
+# iOS signing secrets — never commit these
+ios_distribution_private_key
+ios_distribution_private_key.pub
+*.p8
+*.p12
+*.mobileprovision
+export_options.plist
+certificate_private_key.pem
+
 # # Android signing
 # android/key.properties
 # android/app/*.jks

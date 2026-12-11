@@ -98,6 +98,59 @@ workflows:
 
       - name: جلب/إنشاء ملفات التوقيع من Apple Developer Portal
         script: |
+          key_file="$HOME/certificate_private_key.pem"
+
+          if [ -z "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+            echo "======================================================"
+            echo "✗ CERTIFICATE_PRIVATE_KEY غير موجود أو فارغ."
+            echo ""
+            echo "المتغير غير مرئي لهذا الـ workflow. تحقق من:"
+            echo "  1) Codemagic → App settings → Environment variables"
+            echo "     توجد مجموعة باسمها بالضبط: code-signing"
+            echo "  2) بداخلها متغير باسمها بالضبط: CERTIFICATE_PRIVATE_KEY"
+            echo "     (مُعلَّم كـ Secret، وقيمته محتوى المفتاح كاملاً)"
+            echo "  3) القيمة تبدأ بـ -----BEGIN RSA PRIVATE KEY-----"
+            echo "     أو -----BEGIN PRIVATE KEY-----"
+            echo "  4) المجموعة مضافة في environment.groups داخل codemagic.yaml"
+            echo "======================================================"
+            exit 1
+          fi
+
+          # كتابة المفتاح كما هو
+          printf '%s' "$CERTIFICATE_PRIVATE_KEY" > "$key_file"
+
+          # إصلاح الحالات الشائعة عند اللصق في واجهة الويب:
+          # - أسطر CRLF
+          # - علامات اقتباس محيطة بالقيمة
+          # - رموز \n حرفية بدل الأسطر الحقيقية (القيمة كسطر واحد)
+          sed -i 's/\r$//' "$key_file"
+          sed -i 's/^"\(.*\)"$/\1/' "$key_file"
+          sed -i "s/^'\(.*\)'\$/\1/" "$key_file"
+          key_lines=$(wc -l < "$key_file" | tr -d ' ')
+          if [ "$key_lines" -le 2 ] && grep -qF '\n' "$key_file"; then
+            echo "تحويل المفتاح من سطر واحد به \\n حرفية إلى أسطر حقيقية..."
+            sed -i 's/\\n/\n/g' "$key_file"
+          fi
+
+          echo "--- فحص المفتاح ---"
+          echo "عدد الأسطر: $(wc -l < "$key_file" | tr -d ' ')"
+          head -n 1 "$key_file"
+
+          if openssl pkey -in "$key_file" -noout >/dev/null 2>&1 \
+             || openssl rsa -in "$key_file" -noout >/dev/null 2>&1; then
+            echo "✓ المفتاح الخاص صالح"
+          else
+            echo "✗ المفتاح الخاص غير صالح أو غير مكتمل."
+            echo "  أعد إنشاءه بالأمر:"
+            echo "    ssh-keygen -t rsa -b 2048 -m PEM -f ios_distribution_private_key -q -N \"\""
+            echo "  ثم الصق محتوى الملف كاملاً (بما فيه BEGIN/END)."
+            exit 1
+          fi
+          chmod 600 "$key_file"
+
+          # جعل القيمة المُصحّحة متاحة للـ CLI
+          export CERTIFICATE_PRIVATE_KEY="$(cat "$key_file")"
+
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
