@@ -58,13 +58,16 @@ class DefaultFirebaseOptions {
     databaseURL: 'https://gaming-city-94354-default-rtdb.firebaseio.com',
   );
 
+  // TODO(ios-release): Replace `apiKey`/`appId` with the values of the
+  // Firebase iOS app whose bundle ID is `com.gamingcity.gaming2190`
+  // (Firebase Console → Project settings → Your apps).
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyArcgypZ6od6UNCbEIxV1YYak9FqEw2Fmg',
     appId: '1:1033131122028:ios:0df865d640de06320f2749',
     messagingSenderId: '1033131122028',
     projectId: 'gaming-city-94354',
     storageBucket: 'gaming-city-94354.firebasestorage.app',
-    iosBundleId: 'com.gamingcityapp.gaming2190',
+    iosBundleId: 'com.gamingcity.gaming2190',
     databaseURL: 'https://gaming-city-94354-default-rtdb.firebaseio.com',
   );
 

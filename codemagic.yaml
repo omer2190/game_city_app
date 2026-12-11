@@ -1,0 +1,71 @@
+# Codemagic CI/CD — iOS TestFlight pipeline for Gaming City
+#
+# Optional: you can build the same flow entirely from the Codemagic UI.
+# If this file exists, Codemagic will offer to switch the app to
+# "codemagic.yaml" configuration.
+#
+# Required Codemagic environment group: `app_store_credentials`
+#   APP_STORE_CONNECT_ISSUER_ID      -> App Store Connect API key Issuer ID
+#   APP_STORE_CONNECT_KEY_IDENTIFIER -> App Store Connect API key Key ID
+#   APP_STORE_CONNECT_PRIVATE_KEY    -> contents of the AuthKey_XXXX.p8 file
+#
+# The App ID `com.gamingcity.gaming2190` must have the Push Notifications
+# capability enabled in the Apple Developer portal before the first build.
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    integrations:
+      app_store_connect: Codemagic App Store Connect
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.gamingcity.gaming2190
+      vars:
+        BUNDLE_ID: com.gamingcity.gaming2190
+      groups:
+        - app_store_credentials
+
+    scripts:
+      - name: Set up code signing
+        script: |
+          xcode-project use-profiles
+
+      - name: Flutter packages
+        script: |
+          flutter pub get
+
+      - name: Install CocoaPods dependencies
+        script: |
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install)
+          else
+            echo "No Podfile yet — dependencies are managed by Swift Package Manager."
+          fi
+
+      - name: Static analysis (non-blocking)
+        script: |
+          flutter analyze || true
+
+      - name: Build signed IPA
+        script: |
+          flutter build ipa \
+            --release \
+            --export-method app-store \
+            --build-number=$((PROJECT_BUILD_NUMBER + 1))
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: true

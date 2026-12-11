@@ -95,18 +95,34 @@ class SettingsController extends GetxController {
 
   Future<void> requestNotificationPermission() async {
     try {
-      await FirebaseMessaging.instance.requestPermission(provisional: true);
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
-      // For apple platforms, make sure the APNS token is available before making any FCM plugin API calls
-      final apnsToken = await FirebaseMessaging.instance.getToken();
-
-      // // 2. Get and update FCM token
-      // await Get.find<AuthController>().updateFcmToken();
-      if (apnsToken != null) {
-        await _authRepository.updateUser({'fcmToken': apnsToken});
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        notificationsEnabled.value = false;
+        box.write('notifications_enabled', false);
+        Get.snackbar('تنبيه', 'تم رفض إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز.');
+        return;
       }
 
-      // 3. Mark as enabled in settings
+      // On Apple platforms the APNs token must be available before requesting
+      // an FCM token, otherwise getToken() resolves to null.
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          await FirebaseMessaging.instance.getAPNSToken();
+        } catch (_) {
+          // APNs is unavailable (e.g. simulator); getToken() may stay null.
+        }
+      }
+
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) {
+        await _authRepository.updateUser({'fcmToken': fcmToken});
+      }
+
       notificationsEnabled.value = true;
       box.write('notifications_enabled', true);
 
@@ -116,13 +132,7 @@ class SettingsController extends GetxController {
         print('Error enabling notifications: $e');
       }
 
-      String message = e.toString();
-      // if (message.contains('NotAllowedError') ||
-      //     message.contains('Permission denied')) {
-      //   message = 'تم رفض الإذن. يرجى تفعيل الإشعارات من إعدادات المتصفح';
-      // }
-
-      Get.snackbar('تنبيه', message);
+      Get.snackbar('تنبيه', e.toString());
     } finally {
       isRequestingPermission.value = false;
     }

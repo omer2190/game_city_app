@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:game_city_app/modules/community/views/friend_requests_view.dart';
 import 'package:game_city_app/modules/community/controllers/friends_controller.dart';
@@ -167,6 +168,14 @@ class NotificationService extends GetxService {
   }
 
   Future<String?> getToken() async {
+    // On iOS the APNs token must be ready before an FCM token can be issued.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await _fcm.getAPNSToken();
+      } catch (_) {
+        // APNs is not available yet (e.g. on the simulator).
+      }
+    }
     return await _fcm.getToken();
   }
 }

@@ -127,7 +127,9 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/logoIcon.png"
+  remove_alpha_ios: true
+  # Opaque 1024x1024 master icon (required by the App Store).
+  image_path: "assets/images/app_icon.png"
   web:
     generate: true
     image_path: "assets/images/logoIcon.png"
@@ -144,6 +146,9 @@ flutter_launcher_icons:
 package_rename_config:
   android:
     package_name: "com.gamingcity.gaming2190"
+  ios:
+    bundle_identifier: "com.gamingcity.gaming2190"
+    app_name: "Gaming City"
 
 msix_config:
   display_name: Gaming City
