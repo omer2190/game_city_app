@@ -1,26 +1,29 @@
 # Codemagic CI/CD — iOS TestFlight pipeline for Gaming City
 #
 # ONE-TIME PREREQUISITES (Apple Developer Portal → Certificates, Identifiers & Profiles):
-#   1. Identifiers → App IDs → "+" → App → Bundle ID (explicit):
-#        com.gamingcity.gaming2190
-#      → Capabilities: check "Push Notifications" → Register.
-#      (Without Push enabled, signing fails because Runner.entitlements
-#       declares aps-environment.)
+#   Nothing strictly required — the pipeline registers the App ID and enables
+#   the Push Notifications capability automatically.
+#
+#   Recommended sanity check: confirm the App ID belongs to the same Apple
+#   Developer team as the App Store Connect API key.
 #
 # REQUIRED CODEMAGIC CONFIGURATION
-#   Integration: App Store Connect API key named exactly
-#                "Codemagic App Store Connect" (or rename it below).
-#   Environment groups:
-#     app_store_credentials
-#       APP_STORE_CONNECT_ISSUER_ID
-#       APP_STORE_CONNECT_KEY_IDENTIFIER
-#       APP_STORE_CONNECT_PRIVATE_KEY
-#     ios_signing_credentials
-#       CERTIFICATE_PRIVATE_KEY   <- RSA private key used to create the
-#                                    Apple Distribution certificate.
-#                                    Generate once with:
-#                                      openssl genrsa -out ios_dist_key.pem 2048
-#                                    and paste the file contents into a secret var.
+#
+#   No named integration is needed: all Apple credentials are passed through
+#   environment variables, which both the `app-store-connect` CLI and the
+#   publishing step read automatically.
+#
+#   Environment variables (app_store_credentials group):
+#     APP_STORE_CONNECT_ISSUER_ID       App Store Connect API key Issuer ID
+#     APP_STORE_CONNECT_KEY_IDENTIFIER  App Store Connect API key Key ID
+#     APP_STORE_CONNECT_PRIVATE_KEY     contents of AuthKey_XXXXXXXXXX.p8
+#     (The API key role must be Admin or App Manager.)
+#
+#   Environment variables (ios_signing_credentials group):
+#     CERTIFICATE_PRIVATE_KEY           RSA private key used to create the
+#                                       Apple Distribution certificate.
+#                                       Generate once with:
+#                                         openssl genrsa -out ios_dist_key.pem 2048
 #
 # With `--create`, the signing step registers the Bundle ID if missing, and
 # creates the distribution certificate + App Store profile when absent, so the
@@ -31,8 +34,6 @@ workflows:
     name: iOS TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 120
-    integrations:
-      app_store_connect: Codemagic App Store Connect
     environment:
       flutter: 3.50.1
       xcode: latest
@@ -44,6 +45,22 @@ workflows:
         - ios_signing_credentials
 
     scripts:
+      - name: Validate required secrets
+        script: |
+          missing=0
+          for name in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER \
+                      APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required environment variable: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the missing variables to the app_store_credentials and"
+            echo "ios_signing_credentials environment groups in Codemagic."
+            exit 1
+          fi
+
       - name: Initialize keychain
         script: |
           keychain initialize
@@ -52,6 +69,27 @@ workflows:
         script: |
           app-store-connect bundle-ids create "$BUNDLE_ID" --platform IOS || \
             echo "Bundle ID $BUNDLE_ID already exists (or could not be created) — continuing."
+
+      - name: Enable Push Notifications capability
+        script: |
+          bundle_id_json=$(app-store-connect bundle-ids list \
+            --bundle-id-identifier "$BUNDLE_ID" \
+            --strict-match-identifier \
+            --json 2>/dev/null || true)
+
+          # Extract the first top-level "id" from the JSON output.
+          bundle_resource_id=$(printf '%s' "$bundle_id_json" \
+            | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+            | head -n 1)
+
+          if [ -z "$bundle_resource_id" ]; then
+            echo "Could not resolve the Bundle ID resource id from the API key."
+            echo "Enable Push Notifications manually in the Apple Developer portal."
+          else
+            app-store-connect bundle-ids enable-capabilities "$bundle_resource_id" \
+              --capability "Push Notifications" || \
+              echo "Push Notifications may already be enabled — continuing."
+          fi
 
       - name: Fetch or create signing files
         script: |
