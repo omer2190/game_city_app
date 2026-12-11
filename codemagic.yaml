@@ -1,83 +1,88 @@
-# Codemagic CI/CD — iOS TestFlight pipeline for Gaming City
+# ============================================================
+# Codemagic CI/CD — Gaming City (Flutter)
+# التوثيق: https://docs.codemagic.io/yaml/flutter/
 #
-# ONE-TIME PREREQUISITES (Apple Developer Portal → Certificates, Identifiers & Profiles):
-#   Nothing strictly required — the pipeline registers the App ID and enables
-#   the Push Notifications capability automatically.
+# البنية مطابقة لملف مشروع bright_future الذي يعمل بنجاح.
 #
-#   Recommended sanity check: confirm the App ID belongs to the same Apple
-#   Developer team as the App Store Connect API key.
+# 🔑 المطلوب مرة واحدة في Codemagic UI:
+#   1) Teams → Apple Developer Portal → App Store Connect API key
+#      احفظه باسم: Codemagic Key   (أو غيّر الاسم في integrations أسفله)
+#      ⚠️ دور المفتاح يجب أن يكون Admin أو App Manager
+#   2) App settings → Environment variables → مجموعة باسم: code-signing
+#      بداخلها متغير سري باسم: CERTIFICATE_PRIVATE_KEY
+#      قيمته = محتوى المفتاح الخاص كاملاً (BEGIN/END)
+#      توليده مرة واحدة:
+#        ssh-keygen -t rsa -b 2048 -m PEM -f ios_distribution_private_key -q -N ""
+#   3) App settings → Environment variables → مجموعة باسم: game_city_config
+#      بداخلها متغير سري باسم: API_KEY (اختياري — إن استُخدم في الكود)
 #
-# REQUIRED CODEMAGIC CONFIGURATION
-#
-#   No named integration is needed: all Apple credentials are passed through
-#   environment variables, which both the `app-store-connect` CLI and the
-#   publishing step read automatically.
-#
-#   Environment variables (app_store_credentials group):
-#     APP_STORE_CONNECT_ISSUER_ID       App Store Connect API key Issuer ID
-#     APP_STORE_CONNECT_KEY_IDENTIFIER  App Store Connect API key Key ID
-#     APP_STORE_CONNECT_PRIVATE_KEY     contents of AuthKey_XXXXXXXXXX.p8
-#     (The API key role must be Admin or App Manager.)
-#
-#   Environment variables (ios_signing_credentials group):
-#     CERTIFICATE_PRIVATE_KEY           RSA private key used to create the
-#                                       Apple Distribution certificate.
-#                                       Generate once with:
-#                                         openssl genrsa -out ios_dist_key.pem 2048
-#
-# With `--create`, the signing step registers the Bundle ID if missing, and
-# creates the distribution certificate + App Store profile when absent, so the
-# build no longer depends on profiles being uploaded to Codemagic manually.
+# ⚠️ لا تستخدم ios_signing: فهي تعتمد على ملفات توقيع مرفوعة يدويًا
+#    في Code Signing Identities، ولهذا ظهر خطأ
+#    "No matching profiles found for bundle identifier ... app_store".
+#    بدلًا منها نجلب/ننشئ الشهادات والبروفايلات تلقائيًا عبر CLI.
+# ============================================================
 
 workflows:
+  # ==========================================================
+  # iOS: تحليل + بناء IPA موقّع (TestFlight)
+  # ==========================================================
   ios-testflight:
     name: iOS TestFlight
     instance_type: mac_mini_m2
-    max_build_duration: 120
+    max_build_duration: 60
+
+    # بدون قسم trigger → يعمل يدويًا فقط من زر "Start build"
+
+    # ===== مفتاح App Store Connect API =====
+    # الاسم كما هو محفوظ في Codemagic (نفس مشروع bright_future)
+    integrations:
+      app_store_connect: Codemagic Key
+
     environment:
       flutter: 3.50.1
       xcode: latest
       cocoapods: default
+
+      # مجموعة التوقيع — تحتوي CERTIFICATE_PRIVATE_KEY
+      groups:
+        - code-signing
+
       vars:
         BUNDLE_ID: com.gamingcity.gaming2190
-      groups:
-        - app_store_credentials
-        - ios_signing_credentials
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
 
     scripts:
-      - name: Validate required secrets
-        script: |
-          missing=0
-          for name in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER \
-                      APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
-            if [ -z "${!name}" ]; then
-              echo "Missing required environment variable: $name"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Add the missing variables to the app_store_credentials and"
-            echo "ios_signing_credentials environment groups in Codemagic."
-            exit 1
-          fi
+      - name: تثبيت التبعيات
+        script: flutter pub get
 
-      - name: Initialize keychain
-        script: |
-          keychain initialize
+      - name: تحليل الكود (Analyze)
+        # --no-fatal-infos: المشروع يحتوي ملاحظات deprecation معلوماتية فقط؛
+        # نفشل البناء على الأخطاء/التحذيرات فقط.
+        script: flutter analyze --no-fatal-infos
 
-      - name: Register Bundle ID if it does not exist
+      - name: تشغيل الاختبارات (Unit & Widget)
+        script: flutter test
+
+      # ===== التوقيع التلقائي =====
+      - name: تهيئة سلسلة مفاتيح التوقيع (Keychain)
+        script: keychain initialize
+
+      - name: تسجيل Bundle ID إن لم يكن موجودًا
         script: |
           app-store-connect bundle-ids create "$BUNDLE_ID" --platform IOS || \
-            echo "Bundle ID $BUNDLE_ID already exists (or could not be created) — continuing."
+            echo "Bundle ID $BUNDLE_ID already exists — continuing."
 
-      - name: Enable Push Notifications capability
+      - name: تفعيل صلاحية Push Notifications
         script: |
           bundle_id_json=$(app-store-connect bundle-ids list \
             --bundle-id-identifier "$BUNDLE_ID" \
             --strict-match-identifier \
             --json 2>/dev/null || true)
 
-          # Extract the first top-level "id" from the JSON output.
           bundle_resource_id=$(printf '%s' "$bundle_id_json" \
             | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
             | head -n 1)
@@ -91,50 +96,106 @@ workflows:
               echo "Push Notifications may already be enabled — continuing."
           fi
 
-      - name: Fetch or create signing files
+      - name: جلب/إنشاء ملفات التوقيع من Apple Developer Portal
         script: |
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --delete-stale-profiles
 
-      - name: Add certificates to keychain
-        script: |
-          keychain add-certificates
+      - name: إضافة شهادة التوزيع إلى الـ Keychain
+        script: keychain add-certificates
 
-      - name: Apply provisioning profiles to Xcode project
-        script: |
-          xcode-project use-profiles
+      - name: ضبط إعدادات التوقيع على مشروع Xcode
+        script: xcode-project use-profiles
 
-      - name: Flutter packages
+      - name: بناء IPA (موقّع — جاهز للرفع إلى TestFlight)
         script: |
-          flutter pub get
-
-      - name: Install CocoaPods dependencies
-        script: |
-          if [ -f ios/Podfile ]; then
-            (cd ios && pod install)
+          if [ -f "$HOME/export_options.plist" ]; then
+            flutter build ipa \
+              --release \
+              --build-number=$BUILD_NUMBER \
+              --export-options-plist="$HOME/export_options.plist"
           else
-            echo "No Podfile yet — dependencies are managed by Swift Package Manager."
+            flutter build ipa \
+              --release \
+              --build-number=$BUILD_NUMBER \
+              --export-method app-store
           fi
-
-      - name: Static analysis (non-blocking)
-        script: |
-          flutter analyze || true
-
-      - name: Build signed IPA
-        script: |
-          flutter build ipa \
-            --release \
-            --export-method app-store \
-            --build-number=$((PROJECT_BUILD_NUMBER + 1))
 
     artifacts:
       - build/ios/ipa/*.ipa
+      - build/ios/ipa/*.plist
+      - build/ios/archive/**/*.xcarchive
       - /tmp/xcodebuild_logs/*.log
 
     publishing:
+      # يستخدم مفتاح App Store Connect المحفوظ في إعدادات الفريق
       app_store_connect:
-        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
-        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
-        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        auth: integration
         submit_to_testflight: true
+
+  # ==========================================================
+  # اختبار سريع على Linux (يوفر دقائق الـ Mac)
+  # ==========================================================
+  test-linux:
+    name: Analyze & Test (Linux)
+    instance_type: linux_x2
+    max_build_duration: 30
+
+    environment:
+      flutter: 3.50.1
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+
+    scripts:
+      - name: تثبيت التبعيات
+        script: flutter pub get
+
+      - name: تحليل الكود (Analyze)
+        script: flutter analyze --no-fatal-infos
+
+      - name: تشغيل الاختبارات مع التغطية
+        script: flutter test --coverage
+
+    artifacts:
+      - coverage/lcov.info
+
+  # ==========================================================
+  # بناء لمحاكي iOS — لرفعه على Appetize.io واستخراج الصور
+  # (لا يحتاج توقيع: Simulator builds لا تتطلب شهادات)
+  # ==========================================================
+  ios-simulator:
+    name: iOS Simulator Build (Appetize.io)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      cocoapods: default
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
+
+    scripts:
+      - name: تثبيت التبعيات
+        script: flutter pub get
+
+      - name: بناء التطبيق لمحاكي iOS
+        script: flutter build ios --simulator
+
+      - name: ضغط Runner.app في Runner.zip
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Runner.zip Runner.app
+          cd ../../..
+          ls -lh build/ios/iphonesimulator/Runner.zip
+
+    artifacts:
+      - build/ios/iphonesimulator/Runner.app
+      - build/ios/iphonesimulator/Runner.zip
