@@ -1,16 +1,30 @@
 # Codemagic CI/CD — iOS TestFlight pipeline for Gaming City
 #
-# Optional: you can build the same flow entirely from the Codemagic UI.
-# If this file exists, Codemagic will offer to switch the app to
-# "codemagic.yaml" configuration.
+# ONE-TIME PREREQUISITES (Apple Developer Portal → Certificates, Identifiers & Profiles):
+#   1. Identifiers → App IDs → "+" → App → Bundle ID (explicit):
+#        com.gamingcity.gaming2190
+#      → Capabilities: check "Push Notifications" → Register.
+#      (Without Push enabled, signing fails because Runner.entitlements
+#       declares aps-environment.)
 #
-# Required Codemagic environment group: `app_store_credentials`
-#   APP_STORE_CONNECT_ISSUER_ID      -> App Store Connect API key Issuer ID
-#   APP_STORE_CONNECT_KEY_IDENTIFIER -> App Store Connect API key Key ID
-#   APP_STORE_CONNECT_PRIVATE_KEY    -> contents of the AuthKey_XXXX.p8 file
+# REQUIRED CODEMAGIC CONFIGURATION
+#   Integration: App Store Connect API key named exactly
+#                "Codemagic App Store Connect" (or rename it below).
+#   Environment groups:
+#     app_store_credentials
+#       APP_STORE_CONNECT_ISSUER_ID
+#       APP_STORE_CONNECT_KEY_IDENTIFIER
+#       APP_STORE_CONNECT_PRIVATE_KEY
+#     ios_signing_credentials
+#       CERTIFICATE_PRIVATE_KEY   <- RSA private key used to create the
+#                                    Apple Distribution certificate.
+#                                    Generate once with:
+#                                      openssl genrsa -out ios_dist_key.pem 2048
+#                                    and paste the file contents into a secret var.
 #
-# The App ID `com.gamingcity.gaming2190` must have the Push Notifications
-# capability enabled in the Apple Developer portal before the first build.
+# With `--create`, the signing step registers the Bundle ID if missing, and
+# creates the distribution certificate + App Store profile when absent, so the
+# build no longer depends on profiles being uploaded to Codemagic manually.
 
 workflows:
   ios-testflight:
@@ -23,16 +37,33 @@ workflows:
       flutter: 3.50.1
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.gamingcity.gaming2190
       vars:
         BUNDLE_ID: com.gamingcity.gaming2190
       groups:
         - app_store_credentials
+        - ios_signing_credentials
 
     scripts:
-      - name: Set up code signing
+      - name: Initialize keychain
+        script: |
+          keychain initialize
+
+      - name: Register Bundle ID if it does not exist
+        script: |
+          app-store-connect bundle-ids create "$BUNDLE_ID" --platform IOS || \
+            echo "Bundle ID $BUNDLE_ID already exists (or could not be created) — continuing."
+
+      - name: Fetch or create signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+
+      - name: Add certificates to keychain
+        script: |
+          keychain add-certificates
+
+      - name: Apply provisioning profiles to Xcode project
         script: |
           xcode-project use-profiles
 
